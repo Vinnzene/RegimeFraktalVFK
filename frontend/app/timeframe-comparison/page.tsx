@@ -11,7 +11,7 @@ import { ApiState, useApi } from "@/components/useApi";
 import { api } from "@/lib/api-client";
 import { REGIME_META, regimeLabel, type Regime } from "@/lib/regime";
 
-/** Timeline regime sebagai pita horizontal — memudahkan perbandingan 1H vs 4H. */
+/** Pita riwayat kondisi secara horizontal untuk perbandingan 1H dan 4H. */
 function RegimeTimeline({ series }: { series: any[] }) {
   const runs = useMemo(() => {
     const out: { regime: string; length: number; start: number; end: number }[] = [];
@@ -69,9 +69,12 @@ function TimeframeColumn({ tf }: { tf: string }) {
   return (
     <div className="space-y-3">
       <Panel
-        title={`Timeframe ${tf.toUpperCase()}`}
-        subtitle={`Regime aktif: ${regimeLabel(regime.data?.current_regime ?? "-")}`}
-        params={{ window: nWindows, stride: regime.data?.stride_bars ?? "-", perpindahan: switches }}
+        title={`Skala Waktu ${tf.toUpperCase()}`}
+        subtitle={`Kondisi aktif: ${regimeLabel(regime.data?.current_regime ?? "-")}`}
+        badges={[
+          `${nWindows.toLocaleString("id-ID")} jendela`,
+          `Geser ${regime.data?.stride_bars ?? "–"} bar`,
+        ]}
       >
         <ApiState loading={loading} error={error} />
         {!loading && !error && (
@@ -81,14 +84,14 @@ function TimeframeColumn({ tf }: { tf: string }) {
               <div className="rounded border border-edge bg-panelAlt p-2">
                 <div className="metric-label">Durasi rata-rata</div>
                 <div className="font-mono text-lg text-txt">{meanAll.toFixed(1)}</div>
-                <div className="text-2xs text-txtMuted">window</div>
+                <div className="text-2xs text-txtMuted">jendela</div>
               </div>
               <div className="rounded border border-edge bg-panelAlt p-2">
                 <div className="metric-label">Frekuensi pindah</div>
                 <div className="font-mono text-lg text-txt">
                   {nWindows ? ((switches / nWindows) * 100).toFixed(1) : "0"}%
                 </div>
-                <div className="text-2xs text-txtMuted">per window</div>
+                <div className="text-2xs text-txtMuted">per jendela</div>
               </div>
             </div>
             <div className="mt-3 space-y-1.5">
@@ -109,7 +112,7 @@ function TimeframeColumn({ tf }: { tf: string }) {
         )}
       </Panel>
 
-      <Panel title={`Matriks Transisi ${tf.toUpperCase()}`} subtitle="P(R_t+1 = j | R_t = i)">
+      <Panel title={`Matriks Transisi ${tf.toUpperCase()}`} subtitle="Peluang perpindahan kondisi ke jendela berikutnya">
         {!loading && !error && (
           <TransitionMatrix
             categories={transition.data?.categories ?? []}
@@ -127,17 +130,15 @@ export default function TimeframeComparisonPage() {
     <div className="space-y-4">
       <PageHeader
         title="Perbandingan 1H vs 4H"
-        description="Apakah karakteristik regime berubah mengikuti skala waktu pengamatan. Perhatikan bahwa 4H memakai seperempat jumlah sampel 1H untuk rentang kalender yang sama, sehingga sebagian perbedaan bisa berasal dari ukuran sampel, bukan dari sifat skalanya."
+        description="Perbandingan karakter kondisi pasar pada skala 1 jam dan 4 jam. Untuk rentang tanggal yang sama, skala 4H memuat seperempat jumlah bar 1H sehingga perubahan kondisinya tampak lebih tenang."
       />
       <Disclaimer variant="classic" />
 
       <ParameterBar showTimeframe={false} />
 
       <div className="rounded border border-warn/40 bg-warn/10 px-3 py-2 text-[11px] leading-relaxed text-warn/90">
-        <span className="font-semibold">Kontrol interpretasi. </span>
-        Estimasi Hurst pada 4H lebih bising karena jumlah bar lebih sedikit. Saat menyimpulkan
-        &quot;regime berbeda antar timeframe&quot;, bandingkan pada jumlah bar yang setara,
-        bukan pada rentang kalender yang setara.
+        <span className="font-semibold">Catatan perbandingan. </span>
+        Estimasi Hurst pada 4H memakai jumlah sampel yang lebih sedikit dalam rentang kalender yang sama. Perbedaan proporsi antar skala waktu dipengaruhi baik oleh karakter pergerakan maupun perbedaan ukuran sampel.
       </div>
 
       <div className="grid gap-3 lg:grid-cols-2">
@@ -145,7 +146,7 @@ export default function TimeframeComparisonPage() {
         <TimeframeColumn tf="4h" />
       </div>
 
-      <Panel title="Legenda" subtitle="Kategori yang sama dipakai di kedua timeframe.">
+      <Panel title="Legenda" subtitle="Kategori kondisi yang sama digunakan pada kedua skala waktu.">
         <RegimeLegend />
       </Panel>
     </div>

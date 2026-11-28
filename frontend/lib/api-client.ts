@@ -52,7 +52,7 @@ export interface RegimePoint {
   /** Hanya pada label konsensus Hurst–DFA (`/analysis/regime`). */
   hurst?: number | null;
   dfa_alpha?: number | null;
-  /** Skor kuantil Efficiency Ratio multiskala (ER_q) yang dipakai soft consensus. */
+  /** Skor efisiensi arah yang dipakai pada konsensus label. */
   efficiency_ratio?: number | null;
   segment?: string;
 }
@@ -76,7 +76,7 @@ export interface IdentificationScore {
   mcc?: number;
 }
 
-/** Model identifikasi resmi (Hybrid Attention-BiLSTM, h = 0). */
+/** Informasi model identifikasi resmi (Hybrid Attention-BiLSTM). */
 export interface DetectorInfo {
   name: string;
   task: string;
@@ -298,7 +298,7 @@ export const api = {
       latest_windows: RegimePoint[];
       uncertain_example: RegimePoint | null;
     }>("/api/v1/analysis/regime", { tf }),
-  /** Regime hasil identifikasi model resmi (Hybrid Attention-BiLSTM, h = 0). */
+  /** Regime hasil identifikasi model utama (Hybrid Attention-BiLSTM). */
   aiRegime: (tf: string) => get<AiRegimeResponse>("/api/v1/analysis/ai-regime", { tf }),
   hurstDfa: (tf: string, limit?: number) =>
     get<any>("/api/v1/analysis/hurst-dfa", { tf, limit }),
@@ -306,9 +306,9 @@ export const api = {
     get<any>("/api/v1/analysis/multifractal", { tf, limit }),
   swt: (tf: string, levels?: number, endIndex?: number) =>
     get<any>("/api/v1/analysis/swt", { tf, levels, end_index: endIndex }),
-  /** Bobot attention 32 langkah model identifikasi (h = 0), rata-rata 3 seed. */
+  /** Distribusi bobot perhatian 32 langkah dari model identifikasi (ensemble 3 model). */
   attention: (tf: string, atTime?: number) => get<AttentionResponse>("/api/v1/analysis/attention", { tf, at_time: atTime }),
-  /** Hasil uji identifikasi Bab 4 (updated_eval_summary.json). */
+  /** Ringkasan hasil pengujian identifikasi kondisi pasar. */
   evaluation: () => get<any>("/api/v1/model/evaluation"),
   // Uji Ketahanan Metode tidak dibaca dari sini: datanya terkunci per akun.
   transitionMatrix: (tf: string) => get<any>("/api/v1/analysis/transition-matrix", { tf }),

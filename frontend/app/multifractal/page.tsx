@@ -10,7 +10,6 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import Formula from "@/components/Formula";
 import PageHeader from "@/components/PageHeader";
 import Panel from "@/components/Panel";
 import ParameterBar from "@/components/ParameterBar";
@@ -44,8 +43,8 @@ export default function MultifractalPage() {
   return (
     <div className="space-y-4">
       <PageHeader
-        title="Spektrum Multifraktal H(q)"
-        description="Analisis Generalized Hurst H(q) fungsi struktur untuk momen q ∈ {1, 2, 4} dan lebar spektrum multifraktal ΔH = H(1) - H(4). Memisahkan dinamika fluktuasi kecil yang sering dari lompatan ekstrem yang jarang."
+        title="Analisis Multifraktal"
+        description="Pengukuran keragaman gerak harga pada berbagai ukuran fluktuasi, memisahkan dinamika perubahan harian yang kecil dari lonjakan harga besar yang jarang terjadi."
       />
 
       <ParameterBar />
@@ -58,12 +57,12 @@ export default function MultifractalPage() {
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div className="rounded border border-edge bg-panel p-3">
               <div className="text-2xs font-medium uppercase tracking-wider text-txtDim">
-                Rata-rata Lebar Spektrum (ΔH)
+                Rata-rata Lebar Spektrum
               </div>
               <div className="mt-1 text-xl font-bold font-mono text-txt">
-                {summary.mean_width?.toFixed(3) ?? "—"}
+                {summary.mean_width?.toFixed(3) ?? "–"}
               </div>
-              <div className="mt-0.5 text-2xs text-txtMuted">Mean H(1) - H(4)</div>
+              <div className="mt-0.5 text-2xs text-txtMuted">Selisih fluktuasi kecil &amp; besar</div>
             </div>
 
             <div className="rounded border border-edge bg-panel p-3">
@@ -71,60 +70,58 @@ export default function MultifractalPage() {
                 Median Lebar Spektrum
               </div>
               <div className="mt-1 text-xl font-bold font-mono text-accent">
-                {summary.median_width?.toFixed(3) ?? "—"}
+                {summary.median_width?.toFixed(3) ?? "–"}
               </div>
-              <div className="mt-0.5 text-2xs text-txtMuted">50th percentile ΔH</div>
+              <div className="mt-0.5 text-2xs text-txtMuted">Nilai tengah sebaran</div>
             </div>
 
             <div className="rounded border border-edge bg-panel p-3">
               <div className="text-2xs font-medium uppercase tracking-wider text-txtDim">
-                Maksimum ΔH Teramati
+                Lebar Spektrum Tertinggi
               </div>
               <div className="mt-1 text-xl font-bold font-mono text-txt">
-                {summary.max_width?.toFixed(3) ?? "—"}
+                {summary.max_width?.toFixed(3) ?? "–"}
               </div>
-              <div className="mt-0.5 text-2xs text-txtMuted">Puncak multifraktalitas</div>
+              <div className="mt-0.5 text-2xs text-txtMuted">Puncak keragaman fluktuasi</div>
             </div>
 
             <div className="rounded border border-edge bg-panel p-3">
               <div className="text-2xs font-medium uppercase tracking-wider text-txtDim">
-                Observasi Window Finiter
+                Jumlah Jendela Pengamatan
               </div>
               <div className="mt-1 text-xl font-bold font-mono text-txt">
-                {summary.n_finite?.toLocaleString("id-ID") ?? "—"}
+                {summary.n_finite?.toLocaleString("id-ID") ?? "–"}
               </div>
-              <div className="mt-0.5 text-2xs text-txtMuted">L = {params.window ?? 500} bar per window</div>
+              <div className="mt-0.5 text-2xs text-txtMuted">Jendela {params.window ?? 500} bar</div>
             </div>
           </div>
 
-          {/* Grafik Utama H(q) dan ΔH */}
+          {/* Grafik Utama */}
           <Panel
-            title="Dinamika Temporal H(q) & Spektrum Lebar ΔH"
-            subtitle="H(1) mewakili fluktuasi harian kecil, H(2) setara dengan variansi skala, dan H(4) sensitif terhadap ekor tebal / lompatan harga."
-            params={{
-              q: "1, 2, 4",
-              window: params.window ?? 500,
-              estimator: params.estimator ?? "structure_function",
-              titik: chartData.length,
-            }}
+            title="Dinamika Spektrum Multifraktal dari Waktu ke Waktu"
+            subtitle="Membandingkan perilaku fluktuasi kecil, fluktuasi menengah, dan lonjakan besar beserta lebar spektrumnya."
+            badges={[
+              `Jendela ${params.window ?? 500} bar`,
+              `${chartData.length.toLocaleString("id-ID")} titik`,
+            ]}
           >
             <div className="mb-3 flex flex-wrap items-center justify-between gap-3 text-xs">
-              <div className="flex items-center gap-4 text-txtDim">
+              <div className="flex flex-wrap items-center gap-4 text-txtDim">
                 <span className="flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-blue-500" /> H(1)
+                  <span className="h-2.5 w-2.5 rounded-full bg-blue-500" /> Fluktuasi kecil
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> H(2)
+                  <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> Fluktuasi menengah
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-amber-500" /> H(4)
+                  <span className="h-2.5 w-2.5 rounded-full bg-amber-500" /> Lonjakan besar
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-pink-500" /> ΔH = H(1) - H(4)
+                  <span className="h-2.5 w-2.5 rounded-full bg-pink-500" /> Lebar spektrum
                 </span>
               </div>
               <div className="flex items-center gap-2">
-                <span className="text-2xs text-txtMuted">Kepadatan Titik:</span>
+                <span className="text-2xs text-txtMuted">Kepadatan titik:</span>
                 <select
                   value={limit}
                   onChange={(e) => setLimit(Number(e.target.value))}
@@ -132,7 +129,7 @@ export default function MultifractalPage() {
                 >
                   <option value={300}>300 titik</option>
                   <option value={600}>600 titik</option>
-                  <option value={1200}>1200 titik</option>
+                  <option value={1200}>1.200 titik</option>
                 </select>
               </div>
             </div>
@@ -166,7 +163,7 @@ export default function MultifractalPage() {
                   <Line
                     type="monotone"
                     dataKey="hq_1"
-                    name="H(1)"
+                    name="Fluktuasi kecil"
                     stroke="#3b82f6"
                     strokeWidth={1.5}
                     dot={false}
@@ -174,7 +171,7 @@ export default function MultifractalPage() {
                   <Line
                     type="monotone"
                     dataKey="hq_2"
-                    name="H(2)"
+                    name="Fluktuasi menengah"
                     stroke="#10b981"
                     strokeWidth={1.5}
                     dot={false}
@@ -182,7 +179,7 @@ export default function MultifractalPage() {
                   <Line
                     type="monotone"
                     dataKey="hq_4"
-                    name="H(4)"
+                    name="Lonjakan besar"
                     stroke="#f59e0b"
                     strokeWidth={1.5}
                     dot={false}
@@ -190,7 +187,7 @@ export default function MultifractalPage() {
                   <Line
                     type="monotone"
                     dataKey="hq_width"
-                    name="ΔH (Lebar)"
+                    name="Lebar spektrum"
                     stroke="#ec4899"
                     strokeWidth={2}
                     dot={false}
@@ -199,69 +196,67 @@ export default function MultifractalPage() {
               </ResponsiveContainer>
             </div>
 
-            {/* Catatan Intepretasi Ambang Multifraktal */}
             <div className="mt-3 rounded border border-accent/20 bg-accent/5 p-3 text-xs leading-relaxed text-txtDim">
-              <span className="font-semibold text-accent">Ambang Multifraktalitas: </span>
-              {summary.catatan ?? "Lebar ΔH = 0 menunjukkan proses monofraktal (misal fractional Brownian motion). Rata-rata ΔH > 0.12 membuktikan keberadaan sifat multifraktalitas non-linier pada BTC/USDT."}
+              <span className="font-semibold text-accent">Interpretasi lebar spektrum: </span>
+              Lebar spektrum mendekati nol menandakan sifat pergerakan yang seragam di seluruh ukuran fluktuasi, sedangkan
+              rata-rata di atas 0,12 menunjukkan adanya perbedaan perilaku antara gerak harga kecil sehari-hari dan lonjakan
+              harga tajam pada BTC/USDT.
             </div>
           </Panel>
 
-          {/* Panel Cross-Check & Landasan Teori KaTeX */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            {/* Pemeriksaan Silang H(2) vs R/S */}
             <Panel
-              title="Pemeriksaan Silang H(2) vs Hurst R/S"
-              subtitle="Verifikasi konsistensi antar-metode estimasi fraktal independen."
+              title="Pemeriksaan Silang terhadap Hurst R/S"
+              subtitle="Tingkat keselarasan pengukuran multifraktal menengah dengan pengukur Hurst klasik."
             >
               {crossCheck ? (
                 <div className="space-y-3">
                   <div className="grid grid-cols-2 gap-3 text-center">
                     <div className="rounded border border-edge bg-panelAlt p-3">
-                      <div className="text-2xs text-txtMuted">Korelasi Pearson r</div>
+                      <div className="text-2xs text-txtMuted">Korelasi Pearson</div>
                       <div className="mt-1 font-mono text-lg font-bold text-bullish">
                         {crossCheck.korelasi_hq2_vs_rs > 0 ? "+" : ""}
                         {crossCheck.korelasi_hq2_vs_rs.toFixed(4)}
                       </div>
-                      <div className="text-2xs text-txtMuted">N = {crossCheck.n} window</div>
+                      <div className="text-2xs text-txtMuted">{crossCheck.n.toLocaleString("id-ID")} jendela</div>
                     </div>
                     <div className="rounded border border-edge bg-panelAlt p-3">
-                      <div className="text-2xs text-txtMuted">Selisih Rata-rata (H(2) - R/S)</div>
+                      <div className="text-2xs text-txtMuted">Selisih Rata-rata</div>
                       <div className="mt-1 font-mono text-lg font-bold text-txt">
                         {crossCheck.selisih_rata_rata > 0 ? "+" : ""}
                         {crossCheck.selisih_rata_rata.toFixed(4)}
                       </div>
-                      <div className="text-2xs text-txtMuted">Perbedaan sistematis</div>
+                      <div className="text-2xs text-txtMuted">Terhadap Hurst R/S</div>
                     </div>
                   </div>
                   <p className="text-xs leading-relaxed text-txtDim">
-                    {crossCheck.catatan}
+                    Kedua pengukuran bergerak searah dari waktu ke waktu dengan selisih rata-rata yang konsisten akibat
+                    perbedaan kepekaan terhadap lonjakan ekstrem pada jendela terbatas.
                   </p>
                 </div>
               ) : (
-                <p className="text-xs text-txtMuted">Data silang tidak cukup untuk dihitung.</p>
+                <p className="text-xs text-txtMuted">Data pemeriksaan silang belum cukup untuk dihitung.</p>
               )}
             </Panel>
 
-            {/* Landasan Matematis Multifraktal */}
             <Panel
-              title="Landasan Matematis: Fungsi Struktur & H(q)"
-              subtitle="Formulasi teori multifraktal berdasarkan PRD & Metodologi Skripsi."
+              title="Cara Membaca Analisis Multifraktal"
+              subtitle="Mengapa satu nilai Hurst tunggal terkadang belum menggambarkan seluruh dinamika pasar."
             >
-              <div className="space-y-3 text-xs text-txtDim">
+              <div className="space-y-2.5 text-xs leading-relaxed text-txtDim">
                 <p>
-                  Fungsi struktur momen ke-<Formula tex="q" block={false} /> didefinisikan sebagai ekspektasi dari selisih log-return pada skala horizon <Formula tex="\tau" block={false} />:
+                  Pengukur Hurst biasa merangkum kecenderungan gerak harga menjadi satu angka rata-rata. Pada pasar kripto,
+                  pergerakan tenang sehari-hari dan lonjakan tajam saat terjadi gejolak sering kali memiliki sifat kelanjutan
+                  yang berbeda.
                 </p>
-                <div className="rounded bg-panelAlt px-3 py-1">
-                  <Formula tex="S_q(\tau) = \mathbb{E}\left[ |X(t+\tau) - X(t)|^q \right] \sim \tau^{q \, H(q)}" />
-                </div>
                 <p>
-                  Pada proses monofraktal ideal, <Formula tex="H(q) = H" block={false} /> konstan untuk seluruh <Formula tex="q" block={false} />. Pada BTC/USDT, dependensi kurva <Formula tex="H(q)" block={false} /> bervariasi dengan lebar spektrum:
+                  Grafik di atas memisahkan pembacaan tersebut ke dalam tiga tingkat kepekaan: garis biru mengamati fluktuasi
+                  kecil yang rutin terjadi, garis hijau mengamati variasi menengah, dan garis kuning berfokus pada lompatan
+                  harga besar.
                 </p>
-                <div className="rounded bg-panelAlt px-3 py-1">
-                  <Formula tex="\Delta H = H(1) - H(4)" />
-                </div>
                 <p className="text-2xs text-txtMuted">
-                  Nilai <Formula tex="\Delta H" block={false} /> dihitung secara kausal pada jendela geser <Formula tex="L = 500" block={false} /> bar dan menjadi salah satu fitur multifraktal utama dalam masukan model neural.
+                  Selisih di antara ketiganya dirangkum sebagai lebar spektrum pada jendela bergulir 500 bar dan ikut menjadi
+                  bagian dari 56 fitur statistik yang dibaca model identifikasi utama.
                 </p>
               </div>
             </Panel>

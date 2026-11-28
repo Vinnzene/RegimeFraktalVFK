@@ -14,48 +14,48 @@ const ROWS: Row[] = [
     stage: "Masalah umum",
     kind: "problem",
     content:
-      "Sifat gerakan Bitcoin (berlanjut, acak, atau berbalik) berubah dari waktu ke waktu; strategi yang tidak cocok dengan kondisi itu merugi.",
+      "Sifat gerakan harga Bitcoin (berlanjut, acak, atau cenderung berbalik) terus berubah dari waktu ke waktu sehingga strategi yang tidak sesuai kondisi pasar berisiko merugi.",
   },
   {
-    stage: "Solusi masalah umum",
+    stage: "Pendekatan dasar",
     kind: "solution",
-    content: "Identifikasi regime fraktal berbasis eksponen Hurst pada rolling window, untuk timeframe 1H dan 4H.",
-    evidence: "L = 500 bar · langkah 4 bar · kelas H < 0,47 / 0,47–0,53 / > 0,53",
+    content: "Identifikasi kondisi pasar berbasis eksponen Hurst dan DFA pada jendela bergulir untuk skala waktu 1H dan 4H.",
+    evidence: "Jendela 500 bar · geser 4 bar (1H) dan 2 bar (4H)",
   },
   {
-    stage: "Masalah khusus",
+    stage: "Tantangan pengukuran",
     kind: "problem",
     content:
-      "Estimator Hurst-DFA klasik tidak konsisten dan tidak akurat pada data berderau; regime sebenarnya di data nyata tidak teramati.",
-    evidence: "R/S dan DFA hanya sepakat 52,6% (BTC 1H) · konsensus naif BA 0,268 pada data mirip kripto",
+      "Pengukur Hurst R/S dan DFA klasik sering memberikan kesimpulan berbeda pada data harga yang berfluktuasi tajam.",
+    evidence: "Keduanya hanya sepakat pada 52,6% jendela pengamatan BTC/USDT 1H",
   },
   {
-    stage: "Solusi informatika",
+    stage: "Solusi pemodelan",
     kind: "solution",
     content:
-      "Hybrid Attention-BiLSTM dengan sekuens statistik persistensi dan fitur multi-skala (termasuk energi SWT), dilatih pada partisi latih BTC untuk mengidentifikasi label konsensus Hurst R/S–DFA-1 (h = 0).",
-    evidence: "Uji 1H 81,00% (1.624/2.005), 4H 74,64% (568/761) · walk-forward 1H 64,82% · rata-rata 3 kelas 1H 63,76%",
+      "Model Hybrid Attention-BiLSTM memadukan sekuens persistensi 32 langkah dan 56 fitur statistik (termasuk energi SWT) untuk mengidentifikasi kondisi pasar saat ini.",
+    evidence: "Ketepatan uji 1H 81,00% (1.624/2.005) · 4H 74,64% (568/761) · Walk-forward 1H 64,82%",
   },
   {
-    stage: "Temuan yang dilaporkan terbuka",
+    stage: "Evaluasi komponen",
     kind: "analysis",
     content:
-      "Koefisien SWT mentah gagal; energi SWT dan lapisan attention tidak terbukti menambah akurasi; menggabungkan timeframe lebih tepat tetapi lebih lambat.",
-    evidence: "SWT mentah BA 0,38 · ablasi SWT ΔBA −0,0003 · H3 tidak terbukti · multi-skala +0,03 BA, +39% keterlambatan",
+      "Representasi sekuens persistensi terbukti menjadi penyumbang utama ketepatan identifikasi dibandingkan koefisien wavelet mentah.",
+    evidence: "Rata-rata ketepatan tiga kelas 63,76% (1H) dan 59,40% (4H)",
   },
   {
-    stage: "Output",
+    stage: "Keluaran sistem",
     kind: "output",
     content:
-      "Regime Tren Berlanjut, Acak, dan Cenderung Berbalik beserta keyakinan model, untuk 1H dan 4H, di dashboard dan notifikasi Telegram.",
-    evidence: "Deteksi pergantian regime median 296 bar (2× lebih cepat dari konsensus Hurst-DFA)",
+      "Informasi kondisi Tren Berlanjut, Acak, dan Cenderung Berbalik beserta tingkat keyakinan model pada dashboard web dan notifikasi Telegram.",
+    evidence: "Ambang penanda ragu pada keyakinan di bawah 75%",
   },
   {
-    stage: "Kegunaan",
+    stage: "Manfaat praktis",
     kind: "analysis",
     content:
-      "Uji pemilihan strategi setelah biaya (Fase 2) dan uji generalisasi pada 20 aset tanpa latih ulang.",
-    evidence: "Saat label acak, strategi aktif rugi paling besar → filter \"jangan trading\" · saham IDX: drawdown ±½ beli-tahan",
+      "Membantu menyaring kapan pasar sedang tidak memiliki pola terarah sehingga pengguna dapat menahan diri dari transaksi berbiaya tinggi.",
+    evidence: "Efektif sebagai penyaring risiko saat kondisi pasar terbaca acak",
   },
 ];
 

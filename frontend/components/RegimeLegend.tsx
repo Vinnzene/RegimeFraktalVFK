@@ -19,7 +19,7 @@ export default function RegimeLegend({ compact = false }: { compact?: boolean })
           <div
             key={key}
             className="flex items-start gap-2"
-            title={`${meta.label} — ${plain.summary}`}
+            title={`${meta.label}: ${plain.summary}`}
           >
             <span
               className={`mt-0.5 inline-block h-3 w-3 shrink-0 rounded-sm ${patternClass}`}

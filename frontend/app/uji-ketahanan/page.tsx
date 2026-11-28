@@ -151,14 +151,14 @@ function RobustnessContent({ data, admin }: { data: any; admin: boolean }) {
     <div className="space-y-4">
       <PageHeader
         title="Uji Ketahanan Metode"
-        description="Empat cara menilai apakah metode identifikasi regime benar-benar bagus dan berguna: walk-forward (hasil bertahan di periode berbeda), sensitivitas (hasil tidak bergantung pada satu pilihan parameter), Monte Carlo (seberapa besar hasil bisa berubah karena keacakan sampel), dan pembanding indikator klasik ADX/Choppiness (apa bedanya dengan alat gratis yang sudah ada). Semua untuk model identifikasi Hybrid Attention-BiLSTM (h = 0), ensemble 3 seed. Ini bukan uji profit strategi."
+        description="Empat pengujian untuk memeriksa ketahanan metode identifikasi kondisi pasar: evaluasi berjalan (walk-forward), kepekaan parameter, simulasi acak Monte Carlo, serta pembandingan terhadap indikator teknikal umum (ADX dan Choppiness Index) menggunakan model Hybrid Attention-BiLSTM (ensemble 3 model)."
       />
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {[
-          ["1. Walk-forward", "Model dilatih ulang di 5 periode berurutan. Apakah hasilnya bertahan di luar satu potongan uji?"],
-          ["2. Sensitivitas", "Ambang aturan label, bobot kelas, fitur, dan horizon diubah satu per satu. Apakah kesimpulan berubah?"],
-          ["3. Monte Carlo", "Bootstrap blok dan permutasi ribuan kali. Seberapa lebar ketidakpastian hasil, dan apakah bisa terjadi kebetulan?"],
-          ["4. Indikator klasik", "Dibandingkan ADX dan Choppiness Index. Apakah labelnya berbeda, dan apakah lebih berguna untuk aturan trend following?"],
+          ["1. Walk-forward", "Model dilatih ulang di 5 periode berurutan untuk menguji apakah ketepatannya bertahan di luar satu potongan data uji."],
+          ["2. Sensitivitas", "Ambang aturan label, bobot kelas, fitur, dan jarak target diubah satu per satu untuk memeriksa kestabilan hasil."],
+          ["3. Monte Carlo", "Simulasi bootstrap blok dan permutasi ribuan kali untuk mengukur rentang kepercayaan hasil."],
+          ["4. Indikator klasik", "Pembandingan terhadap ADX dan Choppiness Index untuk melihat perbedaan pembacaan antar alat ukur."],
         ].map(([h, b]) => (
           <div key={h} className="rounded-lg border border-edge bg-panel px-4 py-3">
             <div className="text-[13px] font-semibold text-txt">{h}</div>
@@ -179,23 +179,18 @@ function RobustnessContent({ data, admin }: { data: any; admin: boolean }) {
       {t && <Sensitivity s={t.sensitivity} tf={timeframe} />}
       {t && <MonteCarlo m={t.monte_carlo} tf={timeframe} />}
       {t?.vs_indicators && <VsIndicators v={t.vs_indicators} rules={rb.data.vs_indicators_rules} tf={timeframe} />}
-      {rb.data && (
-        <p className="text-2xs text-txtMuted">
-          Sumber: ml/artifacts/robustness_tests.json (dibuat {rb.data.generated_at}) · ml/src/review_robustness.py
-        </p>
-      )}
     </div>
   );
 }
 
 function WalkForward({ w, tf }: { w: any; tf: string }) {
-  const data = w.folds.map((f: any) => ({ fold: `Fold ${f.fold}`, hps: f.pct, mlp: f.mlp_pct }));
+  const data = w.folds.map((f: any) => ({ fold: `Tahap ${f.fold}`, hps: f.pct, mlp: f.mlp_pct }));
   const p = w.pooled;
   return (
     <Panel
       title={`1. Walk-forward · ${tf.toUpperCase()}`}
-      subtitle="5 fold expanding, purge 500 bar; ambang label dikalibrasi ulang dari data latih tiap fold."
-      params={{ gabungan: `${n(p.pooled_pct_ensemble)}%`, backtest: `${n(w.backtest_pct)}%` }}
+      subtitle="5 tahap berturut-turut dengan jeda uji 500 bar; ambang label dikalibrasi ulang dari data latih tiap tahap."
+      badges={[`Gabungan: ${n(p.pooled_pct_ensemble)}%`, `Backtest: ${n(w.backtest_pct)}%`]}
     >
       <ResponsiveContainer width="100%" height={240}>
         <BarChart data={data} margin={{ top: 8, right: 90, bottom: 4, left: -10 }}>
@@ -262,7 +257,7 @@ function Sensitivity({ s, tf }: { s: any; tf: string }) {
   return (
     <Panel
       title={`2. Sensitivitas · ${tf.toUpperCase()}`}
-      subtitle="Satu parameter diubah per baris; parameter lain tetap sama dengan Bab 4."
+      subtitle="Satu parameter diubah per baris sementara pengaturan lainnya dipertahankan tetap."
     >
       <div className="text-[13px] font-semibold text-txt">a. Ambang aturan label Trend-Aware Soft Consensus</div>
       {er ? (
@@ -361,24 +356,24 @@ function Sensitivity({ s, tf }: { s: any; tf: string }) {
           </table>
           {s.horizon && (
             <>
-              <div className="mt-4 text-[13px] font-semibold text-txt">d. Horizon target (identifikasi vs prediksi)</div>
+              <div className="mt-4 text-[13px] font-semibold text-txt">d. Jarak target (identifikasi saat ini vs proyeksi ke depan)</div>
               {tf === "4h" && (
                 <div className="mt-1 text-2xs text-txtMuted">
-                  4H tanpa augmentasi ETH/BNB (label tidak dapat digeser), jadi h = 0 di sini 71,48%, bukan 74,64%.
+                  Pengujian sensitivitas 4H dijalankan murni pada data BTC tanpa tambahan sampel aset lain sehingga ketepatan kondisi saat ini tercatat 71,48%.
                 </div>
               )}
               <table className="mt-2 w-full text-[12px]">
                 <thead className="text-txtMuted">
                   <tr className="border-b border-edge">
-                    <Th left>h (bar)</Th>
+                    <Th left>Target waktu</Th>
                     <Th>% benar</Th>
-                    <Th>Baseline persistence</Th>
+                    <Th>Pembanding bertahan</Th>
                   </tr>
                 </thead>
                 <tbody className="font-mono text-txtDim">
                   {s.horizon.map((r: any) => (
                     <tr key={r.h_bars} className={`border-b border-edge/50 ${r.h_bars === 0 ? "bg-surface/70 text-txt" : ""}`}>
-                      <td className="py-1.5 font-sans">{r.h_bars === 0 ? "0 (identifikasi)" : r.h_bars}</td>
+                      <td className="py-1.5 font-sans">{r.h_bars === 0 ? "Saat ini (0 bar)" : `${r.h_bars} bar ke depan`}</td>
                       <td className="py-1.5 text-right">{n(r.acc_pct)}</td>
                       <td className="py-1.5 text-right">{r.h_bars === 0 ? "–" : n(r.baseline_acc_pct)}</td>
                     </tr>
@@ -390,10 +385,10 @@ function Sensitivity({ s, tf }: { s: any; tf: string }) {
         </div>
       </div>
       <Note>
-        Bobot kelas 0,40–0,80 menghasilkan % benar uji yang berdekatan, jadi kesimpulan tidak bergantung pada satu angka
-        eksponen. Membuang fitur ER, energi SWT, atau attention hanya mengubah hasil sedikit; kontribusi utama berasal dari
-        fitur statistik persistensi. Kemampuan memprediksi regime ke depan turun cepat, sehingga sistem dirancang untuk identifikasi
-        (h = 0).
+        Bobot kelas 0,40–0,80 menghasilkan persentase benar uji yang berdekatan sehingga hasil tidak bergantung pada satu angka
+        tertentu. Pengurangan fitur efisiensi arah, energi SWT, atau lapisan attention hanya mengubah hasil secara terbatas karena
+        kontribusi utama berasal dari sekuens statistik persistensi. Ketepatan untuk menebak kondisi beberapa puluh hingga ratusan
+        bar ke depan menurun tajam, sehingga sistem difokuskan pada identifikasi kondisi yang sedang berlangsung.
       </Note>
     </Panel>
   );
@@ -462,7 +457,7 @@ function MonteCarlo({ m, tf }: { m: any; tf: string }) {
               <td className="py-1.5 text-right">{wf.permutation.p_value < 0.001 ? "< 0,001" : n(wf.permutation.p_value, 4)}</td>
             </tr>
             <tr className="border-b border-edge/50">
-              <td className="py-1.5 font-sans">% benar per seed (42 / 43 / 44)</td>
+              <td className="py-1.5 font-sans">% benar tiap model dalam ensemble</td>
               <td className="py-1.5 text-right">{bt.seed_acc_pct.map((v: number) => n(v)).join(" / ")}</td>
               <td className="py-1.5 text-right">{wf.seed_acc_pct.map((v: number) => n(v)).join(" / ")}</td>
             </tr>
@@ -579,11 +574,11 @@ function VsIndicators({ v, rules, tf }: { v: any; rules: any; tf: string }) {
             <tr className="border-b border-edge">
               <Th left>Alat</Th>
               {Object.keys(v.momentum_short).map((h) => (
-                <Th key={h}>lookback {rules?.lookback_bars} · h {h}</Th>
+                <Th key={h}>rentang {rules?.lookback_bars} · target {h} bar</Th>
               ))}
               {Object.keys(sm).map((k) => {
                 const [lb, h] = k.slice(2).split("_h");
-                return <Th key={k}>lookback {lb} · h {h}</Th>;
+                return <Th key={k}>rentang {lb} · target {h} bar</Th>;
               })}
             </tr>
           </thead>

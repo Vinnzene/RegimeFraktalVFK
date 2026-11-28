@@ -32,24 +32,24 @@ const GROUPS: NavGroup[] = [
       { href: "/regime-explorer", label: "Hurst-DFA Klasik", hint: "Pembanding: label konsensus R/S–DFA, perpindahan & durasi" },
       { href: "/timeframe-comparison", label: "Hurst-DFA 1H vs 4H", hint: "Pembanding klasik pada dua skala waktu" },
       { href: "/swt", label: "Wavelet", hint: "Dekomposisi multiskala SWT" },
-      { href: "/attention", label: "Fokus Model", hint: "Bobot attention 32 langkah model identifikasi (h = 0)" },
+      { href: "/attention", label: "Fokus Model", hint: "Distribusi perhatian model pada 32 langkah sekuens" },
     ],
   },
   {
     label: "Strategi",
     items: [
-      { href: "/strategi", label: "Regime → Strategi", hint: "Strategi per kondisi beserta hasil uji Fase 2" },
+      { href: "/strategi", label: "Regime → Strategi", hint: "Strategi per kondisi beserta hasil evaluasi historis" },
       { href: "/setup", label: "Panduan Setup", hint: "Setup yang cocok dan dihindari per kondisi pasar · perlu persetujuan admin" },
-      { href: "/notifikasi", label: "Notifikasi Telegram", hint: "Pesan otomatis saat regime berganti" },
+      { href: "/notifikasi", label: "Notifikasi Telegram", hint: "Pesan otomatis saat kondisi pasar berganti" },
     ],
   },
   {
     label: "Riset",
     adminOnly: true,
     items: [
-      { href: "/uji-ketahanan", label: "Uji Ketahanan Metode", hint: "Walk-forward, sensitivitas parameter, dan Monte Carlo (bootstrap & permutasi)" },
-      { href: "/walk-forward-evaluation", label: "Walk-Forward Multi-Aset", hint: "Bukti identifikasi regime berjalan 2019→2026 (12 aset, h=0)" },
-      { href: "/multifractal", label: "Multifraktal", hint: "Spektrum H(q) momen q=1,2,4 dan lebar ΔH" },
+      { href: "/uji-ketahanan", label: "Uji Ketahanan Metode", hint: "Walk-forward, sensitivitas parameter, dan simulasi Monte Carlo" },
+      { href: "/walk-forward-evaluation", label: "Walk-Forward Multi-Aset", hint: "Evaluasi identifikasi berjalan 2019–2026 pada 12 aset" },
+      { href: "/multifractal", label: "Multifraktal", hint: "Analisis lebar spektrum multifraktal harga" },
     ],
   },
   {

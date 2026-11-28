@@ -1,6 +1,6 @@
 "use client";
 
-/** Disclaimer wajib tampil di UI (bukan hanya di dokumen). */
+/** Catatan konteks dan penjelasan istilah di antarmuka. */
 export default function Disclaimer({
   variant,
   className = "",
@@ -11,28 +11,28 @@ export default function Disclaimer({
   const content = {
     backtest: {
       tone: "border-warn/40 bg-warn/10 text-warn",
-      title: "Backtest bersifat eksploratif",
-      body: "Modul ini hanya menguji kegunaan praktis informasi regime pada data historis. BUKAN jaminan profit dan BUKAN rekomendasi trading.",
+      title: "Catatan evaluasi strategi",
+      body: "Bagian ini menguji kesesuaian strategi terhadap kondisi pasar pada data historis sebagai bahan evaluasi, tanpa menjamin keuntungan maupun memberikan saran transaksi.",
     },
     fractal: {
       tone: "border-edge bg-surface/50 text-txtMuted",
       title: "Catatan istilah",
-      body: 'Istilah "regime fraktal" dipakai secara operasional untuk merujuk karakteristik persistensi hasil estimasi Hurst-DFA. Ini bukan klaim bahwa deret harga bersifat fraktal secara matematis ketat (lihat Bab 2.1.3 dan Maraun et al., 2004).',
+      body: "Istilah regime fraktal digunakan secara operasional untuk menggambarkan kecenderungan gerak harga (berlanjut, acak, atau cenderung berbalik) berdasarkan estimasi Hurst dan DFA.",
     },
     mock: {
       tone: "border-uncertainLowconf/40 bg-uncertainLowconf/10 text-uncertainLowconf",
-      title: "Data sintetis (use_mock = true)",
-      body: "Angka pada halaman ini berasal dari generator mock. Sumber data historis resmi (exchange dan rentang tanggal) masih open question di skripsi.",
+      title: "Mode data simulasi",
+      body: "Angka pada halaman ini memakai data simulasi lokal karena koneksi data historis belum aktif.",
     },
     archive: {
       tone: "border-uncertainRule/60 bg-uncertainRule/15 text-txtDim",
-      title: "Arsip Fase 0",
-      body: "Halaman ini memakai model dan label lama (Hurst-DFA BTC) dari tahap awal penelitian. Kondisi pasar yang dipakai sistem berasal dari model identifikasi AI di halaman Ringkasan; hasil terbaru ada di halaman Strategi dan Tentang.",
+      title: "Arsip eksperimen awal",
+      body: "Halaman ini menampilkan pengujian tahap awal menggunakan fitur arus order. Identifikasi kondisi pasar utama tersedia pada halaman Ringkasan.",
     },
     classic: {
       tone: "border-edge bg-surface/50 text-txtDim",
-      title: "Label konsensus Hurst–DFA",
-      body: "Label di halaman ini dihitung langsung dari estimator Hurst R/S dan DFA-1 (Trend-Aware Soft Consensus, ambang kuantil data latih). Label inilah yang dipelajari model identifikasi AI di halaman Ringkasan. Jendela yang kedua estimatornya tidak sepakat ditandai uncertain (rule).",
+      title: "Label konsensus Hurst-DFA",
+      body: "Label pada halaman ini dihitung langsung dari konsensus Hurst R/S, DFA-1, dan skor efisiensi arah menggunakan ambang kuantil data latih. Jendela yang kedua pengukurnya bertolak belakang ditandai sebagai Belum Jelas.",
     },
   }[variant];
 

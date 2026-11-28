@@ -43,7 +43,7 @@ function ClassHeads() {
   );
 }
 
-/** Hasil uji identifikasi (h = 0), dibaca apa adanya dari updated_eval_summary.json. */
+/** Halaman ringkasan hasil pengujian identifikasi kondisi pasar. */
 export default function EvaluationPage() {
   const { timeframe } = useAppConfig();
   const ev = useApi(() => api.evaluation(), []);
@@ -66,12 +66,12 @@ export default function EvaluationPage() {
         title="Hasil Uji Identifikasi"
         description={
           admin
-            ? "Jumlah dan persentase jendela yang diidentifikasi benar oleh tiap model pada partisi uji historical backtesting dan pada 5-fold expanding purged walk-forward. Label acuan: Trend-Aware Soft Consensus Hurst R/S–DFA-1, ambang kuantil data latih. Ensemble = rata-rata softmax 3 seed (42, 43, 44). Angka dibaca langsung dari ml/artifacts/updated_eval_summary.json."
-            : "Jumlah dan persentase jendela yang diidentifikasi benar oleh model identifikasi Hybrid Attention-BiLSTM pada partisi uji historical backtesting dan pada 5-fold expanding purged walk-forward. Label acuan: Trend-Aware Soft Consensus Hurst R/S–DFA-1, ambang kuantil data latih. Ensemble = rata-rata softmax 3 seed (42, 43, 44)."
+            ? "Jumlah dan persentase jendela yang teridentifikasi dengan benar pada data uji terpisah (backtesting) serta pada evaluasi berjalan 5 tahap (walk-forward). Label acuan dibentuk dari konsensus Hurst R/S, DFA-1, dan efisiensi arah menggunakan ambang kuantil data latih."
+            : "Jumlah dan persentase jendela yang teridentifikasi dengan benar oleh model Hybrid Attention-BiLSTM (ensemble 3 model) pada data uji terpisah (backtesting) serta evaluasi berjalan 5 tahap (walk-forward)."
         }
       />
       {admin && (
-        <p className="text-[12px] text-txtMuted">Perbandingan model hanya terlihat oleh admin.</p>
+        <p className="text-[12px] text-txtMuted">Tabel perbandingan antar-arsitektur hanya ditampilkan untuk akun admin.</p>
       )}
       <ParameterBar />
       <ApiState loading={ev.loading} error={ev.error} />
@@ -79,9 +79,9 @@ export default function EvaluationPage() {
       {d && (
         <>
           <Panel
-            title={`Historical backtesting · ${timeframe.toUpperCase()}`}
-            subtitle={`Partisi uji ${id(d.partitions.test.definitive)} jendela berlabel (split 70/15/15, purge ${d.purge_rows} baris = 500 bar, stride ${d.stride_bars} bar).`}
-            params={{ sumber: "updated_eval_summary.json", h: 0 }}
+            title={`Pengujian Data Uji Terpisah (Backtesting) · ${timeframe.toUpperCase()}`}
+            subtitle={`Dievaluasi pada ${id(d.partitions.test.definitive)} jendela berlabel di partisi uji (pembagian data 70/15/15, jeda uji 500 bar).`}
+            badges={["Jendela 500 bar", `Geser ${d.stride_bars} bar`, "Ensemble 3 model"]}
           >
             <div className="overflow-x-auto">
               <table className="w-full text-[12px]">
@@ -116,18 +116,18 @@ export default function EvaluationPage() {
           </Panel>
 
           <Panel
-            title={`5-fold expanding purged walk-forward · ${timeframe.toUpperCase()}`}
+            title={`Evaluasi Walk-Forward 5 Tahap · ${timeframe.toUpperCase()}`}
             subtitle={
               admin
-                ? "Model dilatih ulang tiap fold; ambang label dikalibrasi ulang dari data latih fold itu. Baris tebal = Hybrid Attention-BiLSTM (model aplikasi)."
-                : "Model dilatih ulang tiap fold; ambang label dikalibrasi ulang dari data latih fold itu."
+                ? "Model dilatih ulang pada tiap tahap dengan ambang label yang dikalibrasi khusus dari data latih tahap tersebut. Baris tebal menandai Hybrid Attention-BiLSTM."
+                : "Model dilatih ulang secara bertahap pada tiap periode dengan ambang label yang dikalibrasi dari data latih periode tersebut."
             }
           >
             <div className="overflow-x-auto">
               <table className="w-full text-[12px]">
                 <thead className="text-txtMuted">
                   <tr className="border-b border-edge">
-                    <th className="py-1.5 text-left font-medium">Fold</th>
+                    <th className="py-1.5 text-left font-medium">Tahap</th>
                     <th className="py-1.5 text-right font-medium">Latih</th>
                     <th className="py-1.5 text-right font-medium">Uji</th>
                     <th className="py-1.5 text-right font-medium">Hybrid Attention-BiLSTM benar</th>
@@ -140,7 +140,7 @@ export default function EvaluationPage() {
                     const m = f.models.hybrid_ps;
                     return (
                       <tr key={f.fold} className="border-b border-edge/50">
-                        <td className="py-1.5 font-sans">Fold {f.fold}</td>
+                        <td className="py-1.5 font-sans">Tahap {f.fold}</td>
                         <td className="py-1.5 text-right">{id(f.n_train)}</td>
                         <td className="py-1.5 text-right">{id(f.n_test)}</td>
                         <td className="py-1.5 text-right">
@@ -160,7 +160,7 @@ export default function EvaluationPage() {
                     </td>
                     <td className="py-1.5 text-right font-semibold">{pc(d.walk_forward.summary.hybrid_ps.pooled_pct_ensemble)}</td>
                     <td colSpan={3} className="py-1.5 text-right font-sans text-2xs text-txtMuted">
-                      rata-rata antar-fold {pc(d.walk_forward.summary.hybrid_ps.fold_avg_pct)} ± {pc(d.walk_forward.summary.hybrid_ps.fold_std_pct)} (rata-rata 3 seed)
+                      rata-rata antar-tahap {pc(d.walk_forward.summary.hybrid_ps.fold_avg_pct)} ± {pc(d.walk_forward.summary.hybrid_ps.fold_std_pct)} (ensemble 3 model)
                     </td>
                   </tr>
                 </tbody>
@@ -169,7 +169,7 @@ export default function EvaluationPage() {
 
             <div className="mt-4 overflow-x-auto">
               <div className="mb-1 text-[12px] font-medium text-txt">
-                {admin ? "Gabungan 5 fold, semua model (ensemble)" : "Gabungan 5 fold (ensemble 3 seed)"}
+                {admin ? "Gabungan 5 tahap, seluruh model (ensemble)" : "Gabungan 5 tahap (ensemble 3 model)"}
               </div>
               <table className="w-full text-[12px]">
                 <thead className="text-txtMuted">

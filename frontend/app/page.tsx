@@ -175,53 +175,56 @@ export default function DashboardPage() {
                 <RegimeLegend />
               </div>
               <p className="mt-3 text-[11.5px] leading-relaxed text-txtMuted">
-                Sengaja tidak memakai hijau/merah: kondisi pasar menggambarkan sifat gerakan, bukan arah naik/turun.
+                Warna biru, abu-abu, dan kuning dipilih untuk membedakan sifat gerakan harga tanpa menyiratkan sinyal naik atau turun.
               </p>
             </div>
           </section>
 
           <HowToRead />
 
-          <CollapsiblePanel title="Tentang model identifikasi" subtitle="Model AI yang menentukan kondisi pasar">
+          <CollapsiblePanel title="Tentang model identifikasi" subtitle="Ringkasan arsitektur dan hasil pengujian">
             <ParameterBar showTimeframe={false} />
             {detector && (
               <dl className="mt-3 grid gap-2 text-[12.5px] sm:grid-cols-2">
                 <div className="rounded-lg bg-surface/70 px-3 py-2">
                   <dt className="text-txtMuted">Model</dt>
                   <dd className="mt-0.5 text-txt">
-                    {detector.name} · ensemble {detector.ensemble_seeds.length} seed
+                    Hybrid Attention-BiLSTM · Ensemble {detector.ensemble_seeds.length} model
                   </dd>
                 </div>
                 <div className="rounded-lg bg-surface/70 px-3 py-2">
                   <dt className="text-txtMuted">Masukan</dt>
-                  <dd className="mt-0.5 text-txt">{detector.inputs}</dd>
+                  <dd className="mt-0.5 text-txt">
+                    Sekuens persistensi 32 langkah dan 56 fitur statistik (termasuk energi SWT)
+                  </dd>
                 </div>
                 <div className="rounded-lg bg-surface/70 px-3 py-2">
                   <dt className="text-txtMuted">Dilatih pada</dt>
-                  <dd className="mt-0.5 text-txt">{detector.trained_on}</dd>
+                  <dd className="mt-0.5 text-txt">
+                    BTC/USDT {detector.model_timeframe.toUpperCase()}, partisi latih 70% (2019–2024)
+                  </dd>
                 </div>
                 <div className="rounded-lg bg-surface/70 px-3 py-2">
-                  <dt className="text-txtMuted">Identifikasi benar, partisi uji {detector.model_timeframe.toUpperCase()}</dt>
+                  <dt className="text-txtMuted">Identifikasi benar ({detector.model_timeframe.toUpperCase()})</dt>
                   <dd className="mt-0.5 font-mono text-txt">
                     {detector.test_backtest.correct.toLocaleString("id-ID")}/{detector.test_backtest.n.toLocaleString("id-ID")} ({pct(detector.test_backtest.accuracy)})
-                    <span className="ml-2 font-sans text-txtMuted">
-                      rata-rata 3 kelas {pct(detector.test_backtest.balanced_accuracy)}
-                      {detector.walk_forward_pooled ? ` · walk-forward ${pct(detector.walk_forward_pooled.accuracy)}` : ""}
-                    </span>
+                    {detector.walk_forward_pooled && (
+                      <span className="font-sans text-txtDim">
+                        {" "}· Walk-forward <span className="font-mono text-txt">{pct(detector.walk_forward_pooled.accuracy)}</span>
+                      </span>
+                    )}
                   </dd>
                 </div>
               </dl>
             )}
             <p className="mt-3 text-[12px] leading-relaxed text-txtDim">
-              Model menilai {detector?.window ?? 500} batang terakhir setiap {detector?.stride_bars ?? 4} batang dan
-              mengidentifikasi regime jendela itu sendiri (h = 0, bukan prediksi). Label yang dipelajari: {detector?.label ?? "konsensus Hurst R/S–DFA-1"}
-              {detector ? ` (ambang Hurst ${detector.label_thresholds.hurst.map((v) => v.toLocaleString("id-ID")).join("–")}, DFA ${detector.label_thresholds.dfa.map((v) => v.toLocaleString("id-ID")).join("–")})` : ""}.
-              Riwayat sebelum batas latih adalah data latih model; angka di atas diukur pada partisi uji yang tidak dipakai melatih.
-              Model paling lemah mengenali kondisi acak (random-like).
+              Model menilai 500 bar terakhir secara berkala untuk mengidentifikasi kondisi pasar yang sedang berlangsung
+              berdasarkan konsensus Hurst R/S, DFA-1, dan efisiensi arah. Angka ketepatan di atas diukur pada data uji yang
+              terpisah dari data latih, dengan tingkat ketepatan terendah pada kondisi acak (random-like).
             </p>
           </CollapsiblePanel>
 
-          <CollapsiblePanel title="Status data & catatan" subtitle="Sumber, kesegaran data, disclaimer">
+          <CollapsiblePanel title="Status data & catatan" subtitle="Sumber, pembaruan data, dan keterangan istilah">
             <DataStatusBar />
             <div className="mt-2">
               <Disclaimer variant="fractal" />

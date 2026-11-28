@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import Disclaimer from "@/components/Disclaimer";
 import { useMemo } from "react";
@@ -46,7 +46,7 @@ const STAT_LABEL: Record<string, string> = {
   cvd_slope: "Kemiringan CVD / volume",
 };
 
-const fmt = (v: any, d = 4) => (typeof v === "number" ? v.toFixed(d) : "â€”");
+const fmt = (v: any, d = 4) => (typeof v === "number" ? v.toFixed(d) : "–");
 const iso = (t: number) => new Date(t * 1000).toISOString().slice(0, 16).replace("T", " ");
 
 function RegimeStrip({ rows, field, label }: { rows: any[]; field: string; label: string }) {
@@ -63,7 +63,7 @@ function RegimeStrip({ rows, field, label }: { rows: any[]; field: string; label
               backgroundColor:
                 r[field] === "uncertain_rule" ? "transparent" : REGIME_META[r[field] as Regime]?.color ?? "#252c37",
             }}
-            title={`${iso(r.time)} Â· ${REGIME_PLAIN[r[field] as Regime]?.name ?? r[field]}`}
+            title={`${iso(r.time)} · ${REGIME_PLAIN[r[field] as Regime]?.name ?? r[field]}`}
           />
         ))}
       </div>
@@ -90,38 +90,34 @@ export default function OrderFlowPage() {
     <div className="space-y-4">
       <PageHeader
         title="Order Flow (OFI & CVD)"
-        description="Menguji apakah informasi order flow â€” tekanan beli vs jual â€” membantu Attention-BiLSTM mengenali regime Hurst-DFA. Model A memakai SWT saja; B menambah OFI; C menambah CVD; D menambah keduanya. Hurst dan DFA tetap hanya membentuk label, tidak pernah menjadi input."
+        description="Pengujian tambahan untuk melihat apakah informasi tekanan beli dan jual (OFI dan CVD) membantu mengenali kondisi Hurst-DFA. Model A memakai SWT saja, B menambah OFI, C menambah CVD, dan D menggabungkan keduanya."
       />
       <Disclaimer variant="archive" />
       <ParameterBar />
 
       <div className="rounded border border-persistent/30 bg-persistent/5 px-3 py-2 text-[12px] leading-relaxed text-txtDim">
-        <b className="text-txt">OFI</b> = (volume beli âˆ’ volume jual) / total volume per candle: positif berarti
-        pembeli agresif mendominasi. <b className="text-txt">CVD</b> = akumulasi selisih beliâˆ’jual, dinormalisasi
-        z-score terhadap window yang sama dengan window label. Volume beli/jual berasal dari transaksi taker
-        (buyer/seller-initiated), terverifikasi identik dengan agregasi aggTrades Binance.
+        <b className="text-txt">OFI</b> mengukur selisih relatif antara volume beli dan jual per bar (positif berarti pembeli agresif lebih dominan).{" "}
+        <b className="text-txt">CVD</b> menghitung akumulasi selisih beli dan jual yang dinormalisasi pada jendela pengamatan yang sama.
       </div>
 
       <ApiState loading={res.loading} error={res.error} />
 
       {ab && !ab.available && (
         <div className="rounded border border-warn/40 bg-warn/10 px-3 py-2 text-[12px] text-warn">
-          Hasil ablation {timeframe.toUpperCase()} belum ada. Jalankan:{" "}
-          <span className="font-mono">{ab.perintah}</span>
+          Data eksperimen arus order untuk skala {timeframe.toUpperCase()} belum tersedia.
         </div>
       )}
 
       {ab?.available && (
         <Panel
-          title="Perbandingan Model A / B / C / D (data test)"
-          subtitle={`Rata-rata Â± simpangan baku atas ${ab.seeds.length} seed. Split, purge, seed, dan hyperparameter identik; hanya input order flow yang berbeda.`}
-          params={{
-            n_train: ab.n.train,
-            n_val: ab.n.validation,
-            n_test: ab.n.test,
-            purge: `${ab.purge_bars} bar`,
-            window_CVD: ab.cvd_window,
-          }}
+          title="Perbandingan Model A / B / C / D (data uji)"
+          subtitle={`Rata-rata ± simpangan baku dari ${ab.seeds.length} model dengan pengaturan data uji yang seragam.`}
+          badges={[
+            `Latih: ${ab.n.train}`,
+            `Validasi: ${ab.n.validation}`,
+            `Uji: ${ab.n.test}`,
+            `Jeda uji: ${ab.purge_bars} bar`,
+          ]}
         >
           <div className="overflow-x-auto">
             <table className="data-table">
@@ -133,10 +129,10 @@ export default function OrderFlowPage() {
                   {METRICS.map(([, l]) => (
                     <th key={l} className="text-right">{l}</th>
                   ))}
-                  <th className="text-right" title="Jumlah pergantian regime per 100 window pada rentang test">
+                  <th className="text-right" title="Jumlah pergantian kondisi per 100 jendela pada rentang uji">
                     Transisi/100
                   </th>
-                  <th className="text-right" title="Porsi hasil model di bawah ambang keyakinan Ï„">Ragu (Ï„)</th>
+                  <th className="text-right" title="Porsi hasil model di bawah ambang keyakinan">Ragu</th>
                 </tr>
               </thead>
               <tbody>
@@ -145,12 +141,12 @@ export default function OrderFlowPage() {
                     <td className="font-sans text-txt">
                       <b>{k}</b> <span className="text-txtMuted">{m.name}</span>
                     </td>
-                    <td className="text-center">{m.ofi ? "Ya" : "â€”"}</td>
-                    <td className="text-center">{m.cvd ? "Ya" : "â€”"}</td>
+                    <td className="text-center">{m.ofi ? "Ya" : "–"}</td>
+                    <td className="text-center">{m.cvd ? "Ya" : "–"}</td>
                     {METRICS.map(([key]) => (
                       <td key={key} className="text-right">
                         <span className="text-txt">{fmt(m.summary[key]?.mean)}</span>
-                        <span className="text-txtMuted"> Â±{fmt(m.summary[key]?.std, 3)}</span>
+                        <span className="text-txtMuted"> ±{fmt(m.summary[key]?.std, 3)}</span>
                       </td>
                     ))}
                     <td className="text-right">{fmt(m.summary.transitions_per_100?.mean, 2)}</td>
@@ -161,7 +157,7 @@ export default function OrderFlowPage() {
                 ))}
                 <tr className="text-txtMuted">
                   <td className="font-sans" colSpan={3 + METRICS.length}>
-                    Referensi Hurst-DFA (label) pada rentang test
+                    Referensi Hurst-DFA (label) pada rentang uji
                   </td>
                   <td className="text-right">{fmt(ab.hurst_dfa_test_range_sequence?.transitions_per_100, 2)}</td>
                   <td />
@@ -174,19 +170,18 @@ export default function OrderFlowPage() {
             {Object.entries(ab.comparisons_vs_A ?? {}).map(([k, list]: any) => (
               <div key={k} className="rounded border border-edge bg-surface p-3 text-[11px]">
                 <div className="font-medium text-txt">Model {k} vs A</div>
-                {list.map((c: any) => (
+                {list.map((c: any, idx: number) => (
                   <div key={c.seed} className="mt-1 font-mono text-txtDim">
-                    seed {c.seed}: Î”F1 {fmt(c.bootstrap_macro_f1_diff?.mean_diff, 3)} [
+                    Model #{idx + 1}: selisih F1 {fmt(c.bootstrap_macro_f1_diff?.mean_diff, 3)} [
                     {fmt(c.bootstrap_macro_f1_diff?.ci95?.[0], 3)}, {fmt(c.bootstrap_macro_f1_diff?.ci95?.[1], 3)}]
-                    Â· McNemar p={fmt(c.mcnemar?.p_value, 3)}
+                    · p={fmt(c.mcnemar?.p_value, 3)}
                   </div>
                 ))}
               </div>
             ))}
           </div>
           <p className="mt-2 text-[11px] text-txtMuted">
-            Î”F1 = selisih macro F1 terhadap Model A dengan interval kepercayaan 95% dari block bootstrap. Interval
-            yang memuat 0 berarti perbedaan belum dapat dibedakan dari variasi acak.
+            Selisih skor F1 terhadap Model A disertai rentang kepercayaan 95%. Rentang yang melewati angka nol menunjukkan perbedaan belum melampaui variasi acak.
           </p>
 
           <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
@@ -194,11 +189,11 @@ export default function OrderFlowPage() {
               const cm: number[][] = m.confusion_matrix_sum_seeds;
               return (
                 <div key={k} className="rounded border border-edge p-2">
-                  <div className="mb-1 text-[11px] font-medium text-txt">Confusion matrix â€” Model {k}</div>
+                  <div className="mb-1 text-[11px] font-medium text-txt">Matriks kesesuaian · Model {k}</div>
                   <table className="w-full text-[10px] tabular-nums">
                     <thead>
                       <tr className="text-txtMuted">
-                        <th className="text-left">aktual \ hasil model</th>
+                        <th className="text-left">acuan \ model</th>
                         {ab.classes.map((c: string) => (
                           <th key={c} className="text-right">{regimeLabel(c).split(" ")[0].slice(0, 5)}</th>
                         ))}
@@ -232,13 +227,13 @@ export default function OrderFlowPage() {
       )}
 
       <Panel
-        title="Timeline gabungan (rentang test)"
-        subtitle="Harga, regime Hurst-DFA (referensi), regime hasil Model Aâ€“D (rata-rata seed), OFI, dan CVD pada timestamp yang sama."
+        title="Riwayat gabungan (rentang uji)"
+        subtitle="Harga, label Hurst-DFA (acuan), hasil Model A–D, OFI, dan CVD pada waktu yang sama."
       >
         <ApiState loading={tl.loading} error={tl.error} />
         {tl.data && !tl.data.available && (
           <div className="text-[12px] text-txtMuted">
-            Belum ada. Jalankan <span className="font-mono">{tl.data.perintah}</span>
+            Data deret waktu eksperimen belum tersedia.
           </div>
         )}
         {rows.length > 0 && (
@@ -297,12 +292,12 @@ export default function OrderFlowPage() {
       </Panel>
 
       <Panel
-        title="Regime vs distribusi OFI / CVD"
-        subtitle="Statistik order flow di dalam tiap window, dikelompokkan menurut label Hurst-DFA. Tidak ada pola yang diasumsikan; semuanya dari data."
+        title="Kondisi Pasar vs Sebaran OFI / CVD"
+        subtitle="Statistik arus order di dalam tiap jendela yang dikelompokkan berdasarkan label konsensus Hurst-DFA."
       >
         {an && !an.available && (
           <div className="text-[12px] text-txtMuted">
-            Belum ada. Jalankan <span className="font-mono">{an.perintah}</span>
+            Data ringkasan sebaran arus order belum tersedia.
           </div>
         )}
         {an?.available && (
@@ -317,8 +312,8 @@ export default function OrderFlowPage() {
                         {regimeLabel(r)}
                       </th>
                     ))}
-                    <th className="text-right" title="Effect size Kruskal-Wallis">ÎµÂ²</th>
-                    <th className="text-right" title="p-value uji permutasi blok (menjaga autokorelasi)">p (blok)</th>
+                    <th className="text-right" title="Ukuran efek Kruskal-Wallis">Ukuran efek</th>
+                    <th className="text-right" title="Nilai p dari uji permutasi blok">Nilai p</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -358,7 +353,7 @@ export default function OrderFlowPage() {
                   <YAxis {...CHART_AXIS} unit="%" domain={[0, 100]} />
                   <Tooltip {...CHART_TOOLTIP} />
                   <ReferenceLine y={50} stroke="#5c6673" strokeDasharray="4 4" />
-                  <Bar dataKey="pos" name="% window dengan OFI rata-rata > 0">
+                  <Bar dataKey="pos" name="% jendela dengan OFI rata-rata > 0">
                     {MAIN.map((r) => (
                       <Cell key={r} fill={REGIME_META[r as Regime].color} />
                     ))}
@@ -367,9 +362,9 @@ export default function OrderFlowPage() {
               </ResponsiveContainer>
             </div>
             <p className="mt-2 text-[11px] leading-relaxed text-txtMuted">
-              ÎµÂ² &lt; 0,01 dapat diabaikan; 0,01â€“0,06 kecil; 0,06â€“0,14 sedang. p (blok) memakai permutasi melingkar
-              label sehingga autokorelasi antar-window yang tumpang tindih tetap terjaga â€” p-value uji klasik akan
-              terlalu optimistis. Baris tebal = efek â‰¥ kecil dan p &lt; 0,05.
+              Ukuran efek di bawah 0,01 tergolong sangat kecil, 0,01–0,06 kecil, dan 0,06–0,14 sedang. Nilai p dihitung melalui
+              permutasi melingkar agar ketergantungan antar-jendela yang berdekatan tetap diperhitungkan. Baris tebal menandai
+              efek minimal 0,01 dengan nilai p &lt; 0,05.
             </p>
           </>
         )}

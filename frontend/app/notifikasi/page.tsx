@@ -277,7 +277,7 @@ export default function NotifikasiPage() {
           <aside className="panel space-y-3">
             <div className="panel-title">Contoh pesan</div>
             <div className="rounded-lg rounded-tl-sm border border-edge bg-surface px-3.5 py-3 font-sans text-[12.5px] leading-relaxed text-txtDim">
-              <div className="font-semibold text-txt">BTC/USDT 1H — regime berganti</div>
+              <div className="font-semibold text-txt">BTC/USDT 1H · kondisi pasar berganti</div>
               <div>
                 Acak / Tanpa Pola → <b className="text-txt">Tren Berlanjut</b>
               </div>

@@ -5,9 +5,9 @@ import AppChrome from "@/components/AppChrome";
 import { THEME_INIT_SCRIPT } from "@/lib/theme-script";
 
 export const metadata: Metadata = {
-  title: "rfraktal — Identifikasi Regime Fraktal BTC/USDT",
+  title: "RFraktal · Identifikasi Kondisi Pasar BTC/USDT",
   description:
-    "Dashboard riset identifikasi regime persistensi BTC/USDT dan pemilihan strategi trading berbasis regime.",
+    "Aplikasi identifikasi kondisi pasar BTC/USDT multi-skala waktu dan panduan kesesuaian strategi berbasis karakter pergerakan harga.",
 };
 
 /** Tata letak dua baris header, tanpa sidebar. */

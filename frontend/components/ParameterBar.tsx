@@ -6,14 +6,13 @@ import TimeframeToggle from "@/components/TimeframeToggle";
 
 /** Bar parameter global. */
 export default function ParameterBar({ showTimeframe = true }: { showTimeframe?: boolean }) {
-  const { config, shortHash, loading, error } = useAppConfig();
+  const { config, loading, error } = useAppConfig();
   const [open, setOpen] = useState(false);
 
   if (error) {
     return (
       <div className="rounded border border-bearish/40 bg-bearish/10 px-3 py-2 text-[12px] text-bearish">
-        Server analisis belum bisa dihubungi ({error}). Pastikan backend FastAPI berjalan di{" "}
-        <span className="font-mono">http://localhost:8000</span>, lalu muat ulang halaman.
+        Server analisis belum dapat dihubungi ({error}). Pastikan layanan backend berjalan, lalu muat ulang halaman.
       </div>
     );
   }
@@ -21,25 +20,23 @@ export default function ParameterBar({ showTimeframe = true }: { showTimeframe?:
     return <div className="h-9 animate-pulse rounded border border-edge bg-panel" />;
   }
 
-  const items: [string, string | number, string][] = [
-    ["L", config.analysis.L, "Panjang jendela: jumlah batang harga yang dianalisis sekaligus"],
-    ["J", config.analysis.J, "Jumlah level dekomposisi wavelet (SWT)"],
+  const items: [string, string, string][] = [
+    ["Jendela", `${config.analysis.L} bar`, "Jumlah bar harga yang dianalisis dalam satu jendela pengamatan"],
+    ["Wavelet", `db4 (${config.analysis.J} level)`, "Dekomposisi Stationary Wavelet Transform"],
+    ["Ambang ragu", `${Math.round(config.model.tau * 100)}%`, "Batas keyakinan minimum model sebelum hasil ditandai ragu"],
+    ["Jeda uji", `${config.model.purge_gap} bar`, "Jarak pemisah antara data latih dan data uji"],
     ...((config.analysis.threshold_mode ?? "quantile") === "quantile"
       ? ([
           [
-            "ambang",
-            `kuantil 1/3–2/3 ${config.analysis.threshold_source === "full_history" ? "seluruh riwayat" : "data latih"}`,
-            "Batas Hurst dan DFA dihitung dari distribusi estimator pada partisi latih",
+            "Ambang label",
+            config.analysis.threshold_source === "full_history" ? "Kuantil seluruh riwayat" : "Kuantil data latih",
+            "Batas Hurst dan DFA dihitung dari sebaran nilai pada data latih",
           ],
-        ] as [string, string | number, string][])
+        ] as [string, string, string][])
       : ([
-          ["H thr", config.analysis.hurst_threshold.join("/"), "Batas bawah/atas Hurst untuk membagi kondisi"],
-          ["α thr", config.analysis.dfa_threshold.join("/"), "Batas bawah/atas DFA untuk membagi kondisi"],
-        ] as [string, string | number, string][])),
-    ["h", config.model.h, "Horizon: 0 = identifikasi regime jendela saat ini (bukan prediksi ke depan)"],
-    ["purge", config.model.purge_gap, "Jarak pengaman antara data latih dan uji agar tidak bocor"],
-    ["τ", config.model.tau, "Batas keyakinan minimum model; di bawahnya ditandai 'Model Ragu'"],
-    ["input", config.analysis.input, "Jenis data masukan"],
+          ["Batas Hurst", config.analysis.hurst_threshold.join("–"), "Rentang batas bawah dan atas Hurst"],
+          ["Batas DFA", config.analysis.dfa_threshold.join("–"), "Rentang batas bawah dan atas DFA"],
+        ] as [string, string, string][])),
   ];
 
   return (
@@ -50,7 +47,7 @@ export default function ParameterBar({ showTimeframe = true }: { showTimeframe?:
             <span className="text-[12px] text-txtDim">Skala waktu:</span>
             <TimeframeToggle />
             <span className="hidden text-[11px] text-txtMuted md:inline">
-              1H = tiap batang 1 jam (detail) · 4H = tiap batang 4 jam (lebih halus)
+              1H = tiap bar 1 jam (detail) · 4H = tiap bar 4 jam (lebih tenang)
             </span>
           </div>
         )}
@@ -66,12 +63,9 @@ export default function ParameterBar({ showTimeframe = true }: { showTimeframe?:
         <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-edge pt-2">
           {items.map(([k, v, hint]) => (
             <span key={k} className="chip cursor-help" title={hint}>
-              {k} <span className="text-txt">{v}</span>
+              {k}: <span className="text-txt">{v}</span>
             </span>
           ))}
-          <span className="ml-auto font-mono text-2xs text-txtMuted" title="Sidik jari konfigurasi">
-            {shortHash}
-          </span>
         </div>
       )}
     </div>

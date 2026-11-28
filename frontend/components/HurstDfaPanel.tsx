@@ -92,7 +92,7 @@ export default function HurstDfaPanel({
           <Line
             type="monotone"
             dataKey="er"
-            name="ER_q (skor kuantil efficiency ratio)"
+            name="Skor efisiensi arah"
             stroke="#10b981"
             dot={false}
             strokeWidth={1}

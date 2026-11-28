@@ -2,7 +2,7 @@
 
 import { regimeLabel } from "@/lib/regime";
 
-/** Heatmap matriks transisi P(R_t+1 = j | R_t = i). */
+/** Heatmap peluang perpindahan kondisi ke jendela berikutnya. */
 export default function TransitionMatrix({
   categories,
   matrix,

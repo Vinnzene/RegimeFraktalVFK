@@ -24,7 +24,7 @@ import { REGIME_META, REGIME_PLAIN } from "@/lib/regime";
 const pct = (v: number) => `${(v * 100).toLocaleString("id-ID", { maximumFractionDigits: 1 })}%`;
 const num = (v: number, d = 3) => v.toLocaleString("id-ID", { minimumFractionDigits: d, maximumFractionDigits: d });
 
-/** Fokus model: bobot attention alpha 32 langkah dari model identifikasi resmi (h = 0). */
+/** Fokus model: distribusi bobot perhatian 32 langkah dari model identifikasi utama. */
 export default function AttentionPage() {
   const { timeframe } = useAppConfig();
   const att = useApi(() => api.attention(timeframe), [timeframe]);
@@ -59,12 +59,11 @@ export default function AttentionPage() {
     <div className="space-y-4">
       <PageHeader
         title="Fokus Model (Attention)"
-        description="Bobot attention α tiap langkah sekuens statistik persistensi pada jendela terbaru, dari model identifikasi resmi Hybrid Attention-BiLSTM (h = 0), rata-rata 3 seed. Bobot menunjukkan bagian jendela yang paling banyak diberi bobot saat model merangkum sekuens; bukan bukti sebab-akibat."
+        description="Distribusi bobot perhatian model Hybrid Attention-BiLSTM pada 32 langkah sekuens persistensi di jendela terbaru (rata-rata ensemble 3 model). Bobot menggambarkan bagian riwayat yang paling diperhatikan model saat merangkum kondisi pasar."
       />
       <div className="rounded-lg border border-edge bg-surface/60 px-4 py-2.5 text-[12px] leading-relaxed text-txtDim">
-        <b className="text-txt">Model identifikasi (h = 0).</b> Bobot di halaman ini berasal dari model yang sama dengan label di
-        halaman Ringkasan: model mengidentifikasi regime jendela itu sendiri, bukan menebak regime ke depan. Model prediksi lama
-        (SWT, h = 500 bar) tidak lagi dipakai.
+        <b className="text-txt">Identifikasi kondisi saat ini.</b> Bobot perhatian pada halaman ini berasal dari model utama yang
+        sama dengan halaman Ringkasan untuk mengenali kondisi pasar yang sedang berlangsung pada 500 bar terakhir.
       </div>
 
       <ParameterBar />
@@ -74,7 +73,7 @@ export default function AttentionPage() {
         <>
           <div className="grid gap-3 sm:grid-cols-4">
             <div className="rounded-lg border border-edge bg-panel px-4 py-3">
-              <div className="metric-label">Regime jendela ini</div>
+              <div className="metric-label">Kondisi jendela ini</div>
               <div className="mt-1 text-[15px] font-semibold" style={{ color }}>
                 {regime ? REGIME_PLAIN[regime].name : "-"}
               </div>
@@ -88,23 +87,23 @@ export default function AttentionPage() {
               </div>
             </div>
             <div className="rounded-lg border border-edge bg-panel px-4 py-3">
-              <div className="metric-label">Entropi ternormalisasi</div>
+              <div className="metric-label">Kerataan perhatian (entropi)</div>
               <div className="mt-1 font-mono text-[15px] text-txt">{num(d.entropy_normalized)}</div>
-              <div className="text-2xs text-txtMuted">1 = bobot rata sempurna</div>
+              <div className="text-2xs text-txtMuted">Semakin dekat ke 1, perhatian model semakin merata</div>
             </div>
             <div className="rounded-lg border border-edge bg-panel px-4 py-3">
-              <div className="metric-label">Langkah berbobot terbesar</div>
+              <div className="metric-label">Langkah dengan perhatian tertinggi</div>
               <div className="mt-1 font-mono text-[15px] text-txt">
-                {maxStep.step} · {num(maxStep.weight, 4)}
+                Langkah {maxStep.step} · {num(maxStep.weight, 4)}
               </div>
-              <div className="text-2xs text-txtMuted">rata = {num(uniform, 4)}</div>
+              <div className="text-2xs text-txtMuted">Rata-rata seragam: {num(uniform, 4)}</div>
             </div>
           </div>
 
           <Panel
-            title="Bobot attention α per langkah"
-            subtitle={`${d.seq_len} langkah × sub-jendela ${d.sub_window_bars} bar, bergeser ${d.step_bars} bar. Langkah ${d.seq_len} berakhir di bar terakhir jendela.`}
-            params={{ model: "hybrid_ps_updated", h: d.horizon_bars, seed: Object.keys(d.per_seed).join("/") }}
+            title="Distribusi bobot perhatian per langkah"
+            subtitle={`${d.seq_len} langkah sekuens (masing-masing mencakup ${d.sub_window_bars} bar dengan pergeseran ${d.step_bars} bar) hingga bar terakhir jendela.`}
+            badges={["Ensemble 3 model", "Jendela 500 bar"]}
           >
             <ResponsiveContainer width="100%" height={280}>
               <BarChart data={data} margin={{ top: 8, right: 10, bottom: 20, left: -10 }}>
@@ -120,15 +119,15 @@ export default function AttentionPage() {
                   y={uniform}
                   stroke="#64748b"
                   strokeDasharray="4 3"
-                  label={{ value: "rata 1/32", position: "insideTopRight", fontSize: 10 }}
+                  label={{ value: "Rata-rata seragam", position: "insideTopRight", fontSize: 10 }}
                 />
                 <Tooltip
                   contentStyle={TOOLTIP_STYLE}
                   labelStyle={TOOLTIP_LABEL_STYLE}
                   labelFormatter={(l: any) => `Langkah ${l}`}
                   formatter={(v: any, _n: any, item: any) => [
-                    `${Number(v).toFixed(4)} · berakhir t${item?.payload?.offset ?? 0} bar (${iso(item?.payload?.time ?? 0)})`,
-                    "α",
+                    `${Number(v).toFixed(4)} · ${iso(item?.payload?.time ?? 0)} UTC`,
+                    "Bobot perhatian",
                   ]}
                 />
                 <Bar dataKey="weight" isAnimationActive={false}>
@@ -139,15 +138,15 @@ export default function AttentionPage() {
               </BarChart>
             </ResponsiveContainer>
             <p className="mt-2 text-2xs leading-relaxed text-txtMuted">
-              Pada seluruh jendela uji backtest, entropi rata-rata 0,919 (1H) dan 0,878 (4H): bobot cukup menyebar dengan
-              kecenderungan lebih besar pada langkah awal jendela.{" "}
+              Pada seluruh jendela data uji, nilai kerataan rata-rata tercatat 0,919 (1H) dan 0,878 (4H), yang menandakan perhatian
+              model tersebar cukup merata dengan penekanan sedikit lebih besar pada bagian awal jendela.{" "}
               {admin
-                ? "Ablasi menunjukkan mengganti attention dengan rata-rata biasa memberi akurasi setara, jadi bobot ini lebih tepat dibaca sebagai penjelasan visual daripada sumber akurasi."
-                : "Bobot ini dibaca sebagai penjelasan visual tentang bagian riwayat yang paling diperhatikan model, bukan ukuran pentingnya setiap fitur."}
+                ? "Pengujian ablasi menunjukkan penggantian lapisan attention dengan rata-rata seragam memberikan ketepatan yang setara, sehingga visualisasi ini digunakan untuk keterbacaan alur kerja model."
+                : "Visualisasi ini menunjukkan bagian riwayat harga yang paling diperhatikan model saat menentukan kondisi pasar."}
             </p>
           </Panel>
 
-          <Panel title="Probabilitas tiga kelas" subtitle="Rata-rata softmax 3 seed; jumlahnya 100%.">
+          <Panel title="Probabilitas tiga kelas" subtitle="Rata-rata keluaran dari ensemble 3 model dengan total 100%.">
             <div className="grid gap-2 sm:grid-cols-3">
               {(Object.entries(d.probabilities) as [AiRegimeClass, number][]).map(([k, v]) => (
                 <div key={k} className="rounded border border-edge bg-panelAlt px-3 py-2">

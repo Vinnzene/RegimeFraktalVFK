@@ -42,28 +42,25 @@ export default function SwtPage() {
   return (
     <div className="space-y-4">
       <PageHeader
-        title="Dekomposisi SWT"
-        description="Representasi multiskala log-return: satu komponen aproksimasi dan beberapa komponen detail. Dekomposisi dihitung ulang per window dari data ≤ t (causal), bukan sekali di seluruh deret lalu dipotong."
+        title="Dekomposisi Wavelet (SWT)"
+        description="Pemisahan perubahan harga ke dalam satu komponen tren utama berfrekuensi rendah dan beberapa komponen fluktuasi berfrekuensi lebih tinggi pada jendela 500 bar."
       />
 
       <ParameterBar />
 
       <div className="rounded border border-bullish/40 bg-bullish/10 px-3 py-2 text-[11px] leading-relaxed text-bullish">
-        <span className="font-semibold">Causal: {String(swt.data?.parameters?.causal ?? "—")}. </span>
-        Filter simetris pada <span className="font-mono">pywt.swt</span> membuat koefisien di
-        titik t ikut menyerap sampel setelah t bila transform dijalankan pada seluruh deret.
-        Di sistem ini window dipotong lebih dulu, sehingga tampilan konsisten dengan cara
-        fitur model dibentuk.
+        <span className="font-semibold">Perhitungan per jendela berjalan. </span>
+        Dekomposisi wavelet dihitung khusus dari bar yang sudah tertutup hingga titik pengamatan sehingga konsisten dengan pembentukan fitur model.
       </div>
 
       <ApiState loading={swt.loading} error={swt.error} />
 
       {!swt.loading && !swt.error && (
         <>
-          <Panel title="Kontrol Dekomposisi" subtitle="Parameter J dan posisi akhir window.">
+          <Panel title="Kontrol Dekomposisi" subtitle="Atur jumlah level pemisahan dan posisi akhir jendela pengamatan.">
             <div className="flex flex-wrap items-center gap-4">
               <label className="flex items-center gap-2 text-[11px] text-txtDim">
-                Level J
+                Jumlah level
                 <select
                   value={levels ?? config?.analysis.J ?? 4}
                   onChange={(e) => setLevels(Number(e.target.value))}
@@ -77,7 +74,7 @@ export default function SwtPage() {
                 </select>
               </label>
               <label className="flex flex-1 items-center gap-3 text-[11px] text-txtDim">
-                Akhir window (t)
+                Posisi akhir jendela
                 <input
                   type="range"
                   min={600}
@@ -88,18 +85,25 @@ export default function SwtPage() {
                   className="flex-1 accent-persistent"
                 />
                 <span className="w-16 font-mono text-txtDim">
-                  {swt.data?.parameters?.end_index ?? "—"}
+                  {swt.data?.parameters?.end_index ?? "–"}
                 </span>
               </label>
               <span className="chip">
-                J efektif: {swt.data?.parameters?.J_effective ?? "—"}
+                Level aktif: <span className="text-txt">{swt.data?.parameters?.J_effective ?? "–"}</span>
               </span>
-              <span className="chip">window: {swt.data?.parameters?.window ?? "—"}</span>
+              <span className="chip">
+                Jendela <span className="text-txt">{swt.data?.parameters?.window ?? 500} bar</span>
+              </span>
             </div>
           </Panel>
 
           <div className="space-y-3">
             {keys.map((key, i) => {
+              const detailNum = key.split("_")[1];
+              const compTitle =
+                key === "approx"
+                  ? "Komponen Tren Utama (Aproksimasi)"
+                  : `Komponen Fluktuasi (Detail ${detailNum})`;
               const data = (components[key] ?? []).map((v: number, idx: number) => ({
                 idx,
                 label: times[idx]
@@ -110,11 +114,13 @@ export default function SwtPage() {
               return (
                 <Panel
                   key={key}
-                  title={key === "approx" ? "Approximation (A_J)" : `Detail (D_${key.split("_")[1]})`}
+                  title={compTitle}
                   subtitle={
                     key === "approx"
-                      ? "Komponen tren berfrekuensi paling rendah."
-                      : "Komponen fluktuasi; nomor kecil = frekuensi tinggi."
+                      ? "Pergerakan dasar berfrekuensi paling rendah dalam jendela pengamatan."
+                      : detailNum === "1"
+                        ? "Fluktuasi jangka paling pendek (frekuensi tertinggi)."
+                        : `Fluktuasi skala menengah pada level ${detailNum}.`
                   }
                 >
                   <ResponsiveContainer width="100%" height={140}>
@@ -133,7 +139,7 @@ export default function SwtPage() {
                           fontSize: 11,
                           borderRadius: 6,
                         }}
-                        formatter={(v: any) => [Number(v).toExponential(3), key]}
+                        formatter={(v: any) => [Number(v).toExponential(3), compTitle]}
                       />
                       <Line
                         type="monotone"

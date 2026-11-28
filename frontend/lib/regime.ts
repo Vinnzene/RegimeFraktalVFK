@@ -1,4 +1,4 @@
-/** Palet & label regime — satu sumber untuk seluruh halaman. */
+/** Palet dan label kondisi pasar untuk seluruh halaman. */
 
 export type Regime =
   | "persistent"
@@ -23,31 +23,31 @@ export const REGIME_META: Record<
     label: "Persistent",
     color: "#3b82f6",
     pattern: "solid",
-    note: "H & α di atas ambang atas — gerakan cenderung berlanjut",
+    note: "Hurst dan DFA di atas batas atas, gerak harga cenderung berlanjut",
   },
   random_like: {
     label: "Random-like",
     color: "#808896",
     pattern: "solid",
-    note: "H & α di dalam pita ambang — menyerupai random walk",
+    note: "Hurst dan DFA di dalam rentang tengah, menyerupai gerak acak",
   },
   anti_persistent: {
     label: "Anti-persistent",
     color: "#d4a20a",
     pattern: "solid",
-    note: "H & α di bawah ambang bawah — cenderung berbalik arah",
+    note: "Hurst dan DFA di bawah batas bawah, gerak harga cenderung berbalik arah",
   },
   uncertain_rule: {
     label: "Uncertain (rule)",
     color: "#64748b",
     pattern: "diagonal",
-    note: "Hurst & DFA tidak konsisten — ketidakpastian pada DATA",
+    note: "Pengukur Hurst dan DFA belum sepakat",
   },
   uncertain_lowconf: {
     label: "Uncertain (low-conf)",
     color: "#a371f7",
     pattern: "dots",
-    note: "max(P) < τ — ketidakpastian pada MODEL",
+    note: "Keyakinan model di bawah batas 75%",
   },
 };
 
@@ -61,40 +61,40 @@ export const REGIME_PLAIN: Record<
     icon: "➜",
     summary: "Gerakan harga cenderung meneruskan arah sebelumnya.",
     meaning:
-      "Kalau harga sedang naik, kecenderungannya terus naik; kalau sedang turun, cenderung terus turun. Pasar sedang punya 'momentum'.",
-    analogy: "Seperti bola yang menggelinding di turunan — sekali bergerak, susah berhenti.",
+      "Saat harga naik, kecenderungannya terus naik; saat turun, cenderung terus turun. Pasar sedang memiliki momentum searah.",
+    analogy: "Seperti bola yang menggelinding di turunan, sekali bergerak cenderung terus melaju.",
   },
   random_like: {
     name: "Acak / Tanpa Pola",
     icon: "≈",
     summary: "Gerakan harga sulit ditebak, mirip lempar koin.",
     meaning:
-      "Arah sebelumnya tidak banyak memberi petunjuk tentang arah berikutnya. Pasar sedang tidak punya pola yang jelas.",
-    analogy: "Seperti lempar koin — hasil sebelumnya tidak memengaruhi hasil berikutnya.",
+      "Arah sebelumnya tidak banyak memberi petunjuk tentang langkah berikutnya. Pasar sedang bergerak tanpa pola yang jelas.",
+    analogy: "Seperti lempar koin, hasil sebelumnya tidak memengaruhi hasil berikutnya.",
   },
   anti_persistent: {
     name: "Cenderung Berbalik",
     icon: "⇄",
-    summary: "Gerakan harga cenderung berbalik arah (naik-turun bergantian).",
+    summary: "Gerakan harga cenderung berbalik arah secara bergantian.",
     meaning:
-      "Setelah naik, harga cenderung turun lagi, dan sebaliknya. Pasar bergerak bolak-balik dalam kisaran tertentu (sideways).",
-    analogy: "Seperti pegas — ditarik ke satu arah, lalu memantul balik.",
+      "Setelah naik, harga cenderung turun kembali, begitu pula sebaliknya. Pasar bergerak bolak-balik dalam kisaran tertentu.",
+    analogy: "Seperti pegas yang ditarik ke satu arah lalu memantul kembali.",
   },
   uncertain_rule: {
     name: "Belum Jelas",
     icon: "?",
     summary: "Dua alat ukur memberi jawaban berbeda.",
     meaning:
-      "Dua metode pengukur (Hurst dan DFA) tidak sepakat, jadi sistem memilih tidak memaksakan kesimpulan.",
-    analogy: "Seperti dua termometer yang menunjukkan angka berbeda — lebih aman menunggu.",
+      "Pengukur Hurst dan DFA menunjukkan arah berbeda sehingga sistem belum menetapkan satu kondisi.",
+    analogy: "Seperti dua alat ukur yang menunjukkan angka berbeda, lebih aman menunggu.",
   },
   uncertain_lowconf: {
     name: "Model Ragu",
     icon: "?",
-    summary: "Model tidak cukup yakin untuk memilih satu kondisi.",
+    summary: "Model belum cukup yakin memilih satu kondisi.",
     meaning:
-      "Keyakinan model di bawah batas minimum, sehingga hasilnya ditandai ragu alih-alih ditebak.",
-    analogy: "Seperti prakiraan cuaca 'mungkin hujan, mungkin tidak'.",
+      "Keyakinan model berada di bawah batas minimum 75% sehingga hasilnya ditandai ragu.",
+    analogy: "Seperti prakiraan cuaca yang peluang cerah dan hujannya masih berimbang.",
   },
 };
 
@@ -103,8 +103,8 @@ export function regimeLabel(regime: string): string {
 }
 
 export const SEGMENT_META: Record<string, { label: string; color: string }> = {
-  train: { label: "Training", color: "rgba(74,158,255,0.12)" },
-  purge: { label: "Purge gap (L + h)", color: "rgba(246,70,93,0.20)" },
-  validation: { label: "Validation", color: "rgba(240,185,11,0.14)" },
-  test: { label: "Test", color: "rgba(46,189,133,0.12)" },
+  train: { label: "Data latih", color: "rgba(74,158,255,0.12)" },
+  purge: { label: "Jeda uji (500 bar)", color: "rgba(246,70,93,0.20)" },
+  validation: { label: "Validasi", color: "rgba(240,185,11,0.14)" },
+  test: { label: "Data uji", color: "rgba(46,189,133,0.12)" },
 };

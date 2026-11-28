@@ -277,18 +277,18 @@ export default function WalkForwardEvaluationPage() {
               {currentAssetMeta.display}
             </h1>
             <span className="rounded-md border border-accent/50 bg-accent/10 px-2.5 py-0.5 text-[12px] font-semibold text-accent">
-              Walk-Forward (2019 → 2026)
+              Walk-Forward (2019–2026)
             </span>
             <span className="rounded-md border border-edge bg-panel px-2 py-0.5 text-[12px] font-medium text-txt">
-              Identifikasi Regime Murni (h = 0)
+              Identifikasi Kondisi Saat Ini
             </span>
             <span className="rounded-md bg-surface px-2 py-0.5 text-[12px] font-medium text-txtDim">
               Hybrid Attention-BiLSTM · {tf.toUpperCase()}
             </span>
           </div>
           <p className="mt-1 text-[13px] text-txtMuted">
-            Simulasi berjalan kronologis tahun demi tahun (berdiri di 2019, menguji 2020, lalu menambah pengetahuan ke 2021–2026) dengan{" "}
-            <span className="font-medium text-txt">Purge Gap 500 bar</span>. Mengukur kesesuaian identifikasi model AI terhadap label acuan konsensus Hurst R/S &amp; DFA-1.
+            Evaluasi berjalan secara berurutan tahun demi tahun (mulai data latih 2019 untuk menguji 2020 hingga 2026) dengan{" "}
+            <span className="font-medium text-txt">jeda uji 500 bar</span> untuk mengukur kesesuaian identifikasi model terhadap label acuan konsensus Hurst R/S dan DFA-1.
           </p>
         </div>
 
@@ -418,7 +418,7 @@ export default function WalkForwardEvaluationPage() {
                     : "text-txtDim hover:text-txt"
                 }`}
               >
-                Identifikasi AI (ŷ_t)
+                Identifikasi Model AI
               </button>
               <button
                 type="button"
@@ -429,7 +429,7 @@ export default function WalkForwardEvaluationPage() {
                     : "text-txtDim hover:text-txt"
                 }`}
               >
-                Label Acuan Hurst-DFA (y_t)
+                Label Acuan Hurst-DFA
               </button>
             </div>
           </div>
@@ -446,10 +446,10 @@ export default function WalkForwardEvaluationPage() {
             <div className="rounded-xl border border-edge bg-panel p-4 shadow-panel">
               <div className="flex items-center justify-between">
                 <span className="text-[11.5px] font-medium uppercase tracking-wider text-txtMuted">
-                  Kebenaran Identifikasi ({selectedYear ?? "2020–2026"})
+                  Ketepatan Identifikasi ({selectedYear ?? "2020–2026"})
                 </span>
                 <span className="rounded bg-up/15 px-1.5 py-0.5 font-mono text-[10.5px] font-semibold text-up">
-                  h = 0 (Nowcasting)
+                  Kondisi Saat Ini
                 </span>
               </div>
               <div className="mt-2 flex items-baseline gap-2.5">
@@ -468,7 +468,7 @@ export default function WalkForwardEvaluationPage() {
                 />
               </div>
               <p className="mt-2 text-[11.5px] text-txtMuted">
-                Data Latih: <strong className="text-txt">{activeStats.trainRange}</strong> · Tanpa bocoran masa depan (Purge 500 bar).
+                Data Latih: <strong className="text-txt">{activeStats.trainRange}</strong> · Jeda pemisah uji 500 bar.
               </p>
             </div>
 
@@ -589,10 +589,10 @@ export default function WalkForwardEvaluationPage() {
                     </span>
                   </div>
                   <div className="flex justify-between text-txtDim">
-                    <span>Eksponen Fraktal:</span>
+                    <span>Nilai Pengukur:</span>
                     <span className="font-mono text-txt">
-                      H={latestWindow.hurst.toFixed(3)} · α=
-                      {latestWindow.dfa_alpha.toFixed(3)} · ER=
+                      Hurst {latestWindow.hurst.toFixed(3)} · DFA{" "}
+                      {latestWindow.dfa_alpha.toFixed(3)} · Efisiensi{" "}
                       {latestWindow.er_score.toFixed(2)}
                     </span>
                   </div>
@@ -613,19 +613,19 @@ export default function WalkForwardEvaluationPage() {
             </div>
           </section>
 
-          {/* BAGIAN UTAMA: TRADINGVIEW CANDLESTICK CHART + TABEL BUKTI IDENTIFIKASI JENDELA */}
+          {/* BAGIAN UTAMA: TRADINGVIEW CANDLICK CHART + TABEL BUKTI IDENTIFIKASI JENDELA */}
           <section className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_450px]">
             <div className="rounded-xl border border-edge bg-panel p-4 shadow-panel">
               <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                 <div>
                   <h2 className="text-[16px] font-semibold text-txt">
-                    Grafik Harga TradingView dengan Pita Walk-Forward{" "}
+                    Grafik Harga dengan Pita Walk-Forward{" "}
                     {bandSource === "pred"
-                      ? "Identifikasi Model AI (ŷ_t)"
-                      : "Label Acuan Konsensus Hurst-DFA (y_t)"}
+                      ? "(Identifikasi Model AI)"
+                      : "(Label Acuan Hurst-DFA)"}
                   </h2>
                   <p className="text-[12px] text-txtMuted">
-                    Panah kuning di atas bar menandai awal tahun uji Walk-Forward baru · Gunakan tombol 1D–ALL atau gulir mouse untuk memperbesar periode tertentu.
+                    Panah kuning di atas bar menandai awal tahun uji walk-forward baru · Gunakan tombol 1D–ALL atau gulir mouse untuk memperbesar periode tertentu.
                   </p>
                 </div>
               </div>
@@ -647,14 +647,14 @@ export default function WalkForwardEvaluationPage() {
               <div className="border-b border-edge px-4 pb-3 pt-4">
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="text-[15.5px] font-semibold text-txt">
-                    Bukti Identifikasi per Jendela (h = 0)
+                    Rincian Identifikasi per Jendela
                   </h2>
                   <span className="font-mono text-[11px] text-txtMuted">
                     {filteredSeries.length.toLocaleString("id-ID")} jendela
                   </span>
                 </div>
                 <p className="mt-0.5 text-[11.5px] text-txtMuted">
-                  Membandingkan Label Acuan Konsensus (Hurst R/S + DFA-1) terhadap Hasil Identifikasi AI pada jendela waktu yang sama.
+                  Membandingkan label acuan konsensus (Hurst R/S dan DFA-1) terhadap hasil identifikasi model pada jendela waktu yang sama.
                 </p>
                 <div className="mt-2.5 flex gap-1">
                   {[
@@ -685,14 +685,14 @@ export default function WalkForwardEvaluationPage() {
                   <thead className="sticky top-0 bg-surface/90 backdrop-blur">
                     <tr className="text-left text-[11px] text-txtDim">
                       <th className="py-2 pl-3 font-medium">Waktu</th>
-                      <th className="py-2 font-medium" title="Eksponen Hurst R/S dan DFA-1 pada jendela 500 bar">
-                        H / α
+                      <th className="py-2 font-medium" title="Nilai Hurst R/S dan DFA-1 pada jendela 500 bar">
+                        Hurst / DFA
                       </th>
-                      <th className="py-2 font-medium" title="Label Acuan Konsensus Hurst-DFA (Ground Truth y_t)">
-                        Acuan (y_t)
+                      <th className="py-2 font-medium" title="Label acuan konsensus Hurst-DFA">
+                        Label Acuan
                       </th>
-                      <th className="py-2 font-medium" title="Hasil Identifikasi Model Hybrid Attention-BiLSTM (ŷ_t)">
-                        Model AI (ŷ_t)
+                      <th className="py-2 font-medium" title="Hasil identifikasi model Hybrid Attention-BiLSTM">
+                        Model AI
                       </th>
                       <th className="py-2 pr-3 text-right font-medium">Status</th>
                     </tr>
@@ -744,7 +744,7 @@ export default function WalkForwardEvaluationPage() {
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <div>
                   <h2 className="text-[16px] font-semibold text-txt">
-                    Evolusi Walk-Forward Tahun demi Tahun — {currentAssetMeta.display} ({tf.toUpperCase()})
+                    Perkembangan Walk-Forward per Tahun · {currentAssetMeta.display} ({tf.toUpperCase()})
                   </h2>
                   <p className="mt-0.5 text-[12px] text-txtMuted">
                     Klik baris tahun mana pun untuk memfokuskan metrik dan tabel verifikasi di atas pada tahun tersebut.

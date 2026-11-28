@@ -10,8 +10,10 @@ const ADMIN_ONLY = [
   "/order-flow",
   "/methodology",
   "/about",
+  "/admin/diagnostik",
   "/admin/fitting",
   "/admin/wavelet",
+  "/admin-yellowbrick",
 ];
 
 function isAdminEmail(email: string | null): boolean {

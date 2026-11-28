@@ -92,21 +92,11 @@ export default function UserMenu() {
           )}
           {me.admin && (
             <Link
-              href="/admin/fitting"
+              href="/admin/diagnostik"
               onClick={() => setOpen(false)}
               className="flex items-center justify-between rounded px-3 py-2 text-[12.5px] text-txtDim transition-colors hover:bg-surface hover:text-txt"
             >
-              Diagnosis overfitting
-              <span className="text-2xs text-accent">admin</span>
-            </Link>
-          )}
-          {me.admin && (
-            <Link
-              href="/admin/wavelet"
-              onClick={() => setOpen(false)}
-              className="flex items-center justify-between rounded px-3 py-2 text-[12.5px] text-txtDim transition-colors hover:bg-surface hover:text-txt"
-            >
-              Tahap 2 · Penduga wavelet
+              Diagnostik Model &amp; Lab
               <span className="text-2xs text-accent">admin</span>
             </Link>
           )}

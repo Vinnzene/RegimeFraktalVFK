@@ -6,53 +6,53 @@ import ThemeToggle from "@/components/ThemeToggle";
 /** Landing page publik (tanpa login). */
 
 export const metadata: Metadata = {
-  title: "rfraktal — Kenali sifat pasar sebelum memilih strategi",
+  title: "RFraktal · Kenali sifat pasar sebelum memilih strategi",
   description:
-    "Detektor regime fraktal BTC/USDT berbasis Attention-BiLSTM: berlanjut, berbalik, atau acak, lengkap dengan tingkat keyakinan dan bukti uji.",
+    "Identifikasi kondisi pasar BTC/USDT berbasis Attention-BiLSTM: berlanjut, berbalik, atau acak, lengkap dengan tingkat keyakinan dan hasil evaluasi.",
 };
 
 const STATS = [
   { value: "81,00%", label: "jendela uji BTC/USDT 1H teridentifikasi benar (1.624 dari 2.005)" },
   { value: "74,64%", label: "jendela uji BTC/USDT 4H teridentifikasi benar (568 dari 761)" },
-  { value: "64,82%", label: "ketepatan gabungan walk-forward 5 fold 1H" },
-  { value: "3", label: "seed dirata-rata dalam satu ensemble" },
+  { value: "64,82%", label: "ketepatan gabungan walk-forward 5 tahap 1H" },
+  { value: "3", label: "model digabungkan dalam satu ensemble" },
 ];
 
 const FEATURES = [
   {
     title: "Kondisi pasar 1H & 4H",
-    text: "Model identifikasi AI menilai 500 bar terakhir dan menyatakan apakah gerakan cenderung berlanjut, berbalik, atau acak, beserta keyakinannya.",
+    text: "Model menilai 500 bar terakhir secara berkala untuk menentukan apakah gerak harga cenderung berlanjut, berbalik, atau acak beserta tingkat keyakinannya.",
   },
   {
-    title: "Jujur saat ragu",
-    text: "Keyakinan di bawah 75% ditandai “ragu”. Sistem tidak memaksakan label ketika datanya memang tidak cukup jelas.",
+    title: "Transparan saat ragu",
+    text: "Keyakinan di bawah 75% otomatis ditandai ragu agar pengguna mengetahui kapan sinyal statistik pasar sedang kurang tegas.",
   },
   {
-    title: "Pembanding klasik",
-    text: "Hurst R/S dan DFA ditampilkan terhadap pita acak, sehingga terlihat kapan angka klasik sebenarnya tidak berbeda dari pasar tanpa memori.",
+    title: "Pembanding Hurst & DFA",
+    text: "Nilai Hurst R/S dan DFA ditampilkan bersama pita acak sebagai pembanding langsung terhadap pembacaan model.",
   },
   {
-    title: "Hasil uji terbuka",
-    text: "Persentase identifikasi benar per kelas pada historical backtesting dan 5-fold walk-forward, untuk 1H dan 4H.",
+    title: "Hasil evaluasi terbuka",
+    text: "Rincian ketepatan identifikasi per kelas ditampilkan terbuka, baik pada data uji terpisah maupun evaluasi walk-forward 5 tahap.",
   },
   {
-    title: "Wavelet (SWT)",
-    text: "Dekomposisi Stationary Wavelet Transform empat level yang menjadi bagian fitur masukan model.",
+    title: "Dekomposisi Wavelet (SWT)",
+    text: "Pemisahan komponen tren utama dan fluktuasi harga pada empat skala frekuensi menggunakan Stationary Wavelet Transform.",
   },
   {
     title: "Fokus model",
-    text: "Bobot attention pada 32 langkah sekuens menunjukkan bagian jendela yang paling diperhatikan model.",
+    text: "Visualisasi bobot perhatian pada 32 langkah sekuens untuk melihat bagian riwayat harga yang paling diperhatikan model.",
   },
 ];
 
 const STEPS = [
-  { n: "01", title: "Data tertutup saja", text: "Hanya candle yang sudah tutup. Harga diubah menjadi log-return dan dinilai per jendela 500 bar." },
+  { n: "01", title: "Hanya bar yang sudah tutup", text: "Perhitungan memakai candle yang sudah selesai ditutup, diubah ke perubahan logaritmik, lalu dinilai per jendela 500 bar." },
   {
     n: "02",
-    title: "Belajar dari konsensus Hurst–DFA",
-    text: "Hybrid Attention-BiLSTM dilatih pada 70% riwayat BTC/USDT untuk mengenali label konsensus Hurst R/S–DFA-1 (Trend-Aware Soft Consensus) pada jendela itu sendiri, lalu diuji pada periode yang tidak pernah dilihat.",
+    title: "Belajar dari konsensus statistik",
+    text: "Hybrid Attention-BiLSTM dilatih pada 70% riwayat awal BTC/USDT untuk mengenali konsensus Hurst R/S, DFA-1, dan efisiensi arah, kemudian diuji pada periode yang terpisah.",
   },
-  { n: "03", title: "Label + keyakinan", text: "Setiap 4 bar (1H) atau 2 bar (4H) sistem memberi label dan probabilitas tiap kelas. Di bawah keyakinan 75% label ditandai ragu." },
+  { n: "03", title: "Kondisi dan tingkat keyakinan", text: "Setiap 4 bar (1H) atau 2 bar (4H) sistem memperbarui kondisi pasar beserta probabilitas tiap kelas dan penanda ambang ragu 75%." },
 ];
 
 // Hanya model aplikasi (tanpa perbandingan algoritma).
@@ -62,10 +62,10 @@ const BARS = [
 ];
 
 const LIMITS = [
-  "Bukan peramal arah harga. “Berlanjut” berlaku untuk naik maupun turun.",
-  "BTC 1H paling sering terbaca acak. Itu temuan penelitian, bukan galat: estimator klasik pun membaca 98% jendela sebagai acak.",
-  "Hanya untuk BTC/USDT pada kerangka waktu 1H dan 4H, dengan data spot Binance.",
-  "Mengidentifikasi kondisi jendela saat ini, bukan menghitung keuntungan atau memberi sinyal beli dan jual.",
+  "Mengukur sifat gerak harga (berlanjut, acak, atau cenderung berbalik), sehingga kondisi tren berlanjut berlaku baik saat naik maupun turun.",
+  "Kondisi acak memiliki porsi terkecil pada data historis (11,39% jendela pada BTC/USDT 1H) dan berada di perbatasan dua kelas lain, sehingga ketepatannya paling rendah.",
+  "Model utama divalidasi secara khusus pada pasangan BTC/USDT skala 1H dan 4H menggunakan data spot Binance.",
+  "Berfokus mengidentifikasi kondisi pasar yang sedang berlangsung sebagai konteks analisis risiko, tanpa memberikan sinyal beli atau jual.",
 ];
 
 function Nav() {
@@ -173,7 +173,7 @@ export default function WelcomePage() {
             Satu layar untuk tahu kondisi pasar sekarang.
           </h2>
           <p className="mt-3 max-w-[640px] text-[16px] text-txtDim">
-            Bukan indikator yang menebak arah, tetapi pembaca sifat gerakan, supaya strategi yang dijalankan sesuai kondisinya.
+            Dirancang untuk membaca sifat pergerakan harga sehingga pemilihan strategi sesuai dengan kondisi pasar yang sedang berlangsung.
           </p>
           <div className="mt-10 grid gap-px overflow-hidden rounded-2xl border border-edge bg-edge sm:grid-cols-2 lg:grid-cols-3">
             {FEATURES.map((f) => (
@@ -203,14 +203,14 @@ export default function WelcomePage() {
         <section id="bukti" className="mx-auto max-w-[1200px] scroll-mt-20 px-5 py-20">
           <div className="grid gap-10 lg:grid-cols-[1fr_1.2fr] lg:items-center">
             <div>
-              <h2 className="text-[34px] font-semibold leading-tight tracking-[-0.02em] sm:text-[44px]">Diuji pada periode yang tidak dilihat.</h2>
+              <h2 className="text-[34px] font-semibold leading-tight tracking-[-0.02em] sm:text-[44px]">Diuji pada periode terpisah.</h2>
               <p className="mt-3 text-[16px] leading-relaxed text-txtDim">
-                Model dilatih pada 70% awal riwayat BTC/USDT, lalu diukur pada 15% terakhir yang dipisah purge 500 bar. Ambang label
-                dihitung dari data latih saja. Kondisi acak (random-like) adalah kelas yang paling sulit dikenali.
+                Model dilatih pada 70% awal riwayat BTC/USDT, lalu diuji pada 15% data akhir dengan jeda pemisah 500 bar. Ambang label
+                dihitung khusus dari data latih, dengan tingkat ketepatan terendah pada kondisi acak (random-like).
               </p>
             </div>
             <div className="rounded-2xl border border-edge bg-panel p-6 shadow-panel">
-              <div className="text-[13px] font-medium text-txtDim">Persentase identifikasi benar Hybrid Attention-BiLSTM, partisi uji (jendela 500 bar)</div>
+              <div className="text-[13px] font-medium text-txtDim">Persentase identifikasi benar Hybrid Attention-BiLSTM pada data uji (jendela 500 bar)</div>
               <div className="mt-5 space-y-5">
                 {BARS.map((b) => (
                   <div key={b.label}>
@@ -224,7 +224,9 @@ export default function WelcomePage() {
                   </div>
                 ))}
               </div>
-              <p className="mt-5 text-[12.5px] text-txtMuted">Ensemble 3 seed. Rata-rata ketiga kelas 63,76% (1H) dan 59,40% (4H). Sumber: evaluasi Bab 4.</p>
+              <p className="mt-5 text-[12.5px] text-txtMuted">
+                Ensemble 3 model · Rata-rata tiga kelas: 63,76% (1H) dan 59,40% (4H) · Walk-forward 5 tahap: 64,82% (1H) dan 57,23% (4H).
+              </p>
             </div>
           </div>
         </section>

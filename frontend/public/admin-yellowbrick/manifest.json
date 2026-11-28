@@ -1,0 +1,70 @@
+{
+  "1h_backtest": {
+    "n": 2005,
+    "correct": 1624,
+    "accuracy": 0.81,
+    "balanced_accuracy": 0.6376,
+    "macro_f1": 0.6359,
+    "roc_auc": {
+      "Tren Berlanjut": 0.9371,
+      "Acak": 0.7517,
+      "Cenderung Berbalik": 0.9751
+    },
+    "average_precision": {
+      "Tren Berlanjut": 0.9052,
+      "Acak": 0.186,
+      "Cenderung Berbalik": 0.9725
+    }
+  },
+  "1h_walk_forward": {
+    "n": 10442,
+    "correct": 6769,
+    "accuracy": 0.6482,
+    "balanced_accuracy": 0.5425,
+    "macro_f1": 0.5342,
+    "roc_auc": {
+      "Tren Berlanjut": 0.8172,
+      "Acak": 0.6248,
+      "Cenderung Berbalik": 0.8467
+    },
+    "average_precision": {
+      "Tren Berlanjut": 0.7824,
+      "Acak": 0.2242,
+      "Cenderung Berbalik": 0.7842
+    }
+  },
+  "4h_backtest": {
+    "n": 761,
+    "correct": 568,
+    "accuracy": 0.7464,
+    "balanced_accuracy": 0.594,
+    "macro_f1": 0.5991,
+    "roc_auc": {
+      "Tren Berlanjut": 0.8849,
+      "Acak": 0.6909,
+      "Cenderung Berbalik": 0.8779
+    },
+    "average_precision": {
+      "Tren Berlanjut": 0.884,
+      "Acak": 0.1628,
+      "Cenderung Berbalik": 0.8357
+    }
+  },
+  "4h_walk_forward": {
+    "n": 5149,
+    "correct": 2947,
+    "accuracy": 0.5723,
+    "balanced_accuracy": 0.4944,
+    "macro_f1": 0.4913,
+    "roc_auc": {
+      "Tren Berlanjut": 0.7141,
+      "Acak": 0.6532,
+      "Cenderung Berbalik": 0.7417
+    },
+    "average_precision": {
+      "Tren Berlanjut": 0.6481,
+      "Acak": 0.1967,
+      "Cenderung Berbalik": 0.7153
+    }
+  }
+}

@@ -47,8 +47,8 @@ export default function RegimeExplorerPage() {
   return (
     <div className="space-y-4">
       <PageHeader
-        title="Regime Explorer"
-        description="Karakterisasi persistensi lewat Hurst Exponent dan DFA α pada rolling window. Kategori Uncertain (rule) muncul saat kedua estimator tidak sepakat dan sengaja tidak dipaksa masuk salah satu dari tiga kategori."
+        title="Hurst-DFA Klasik"
+        description="Pengukuran sifat gerakan harga menggunakan eksponen Hurst R/S, DFA α, dan skor efisiensi arah pada jendela bergulir 500 bar. Kategori Belum Jelas muncul ketika pengukur Hurst dan DFA menunjukkan kecenderungan yang berlawanan."
       />
       <Disclaimer variant="classic" />
 
@@ -59,13 +59,11 @@ export default function RegimeExplorerPage() {
         <>
           <Panel
             title="Hurst Exponent & DFA α"
-            subtitle="Dihitung pada log-return. Pita abu-abu adalah zona Random-like."
-            params={{
-              input: config?.analysis.input ?? "-",
-              L: config?.analysis.L ?? "-",
-              stride: regime.data?.stride_bars ?? "-",
-              jendela: regime.data?.original_count ?? 0,
-            }}
+            subtitle="Dihitung pada perubahan harga logaritmik. Area abu-abu menandai rentang gerak acak."
+            badges={[
+              `Jendela ${config?.analysis.L ?? 500} bar`,
+              `Geser ${regime.data?.stride_bars ?? 4} bar`,
+            ]}
           >
             <HurstDfaPanel
               series={regime.data?.series ?? []}
@@ -75,24 +73,22 @@ export default function RegimeExplorerPage() {
             />
             {regime.data?.thresholds && (
               <p className="mt-2 text-2xs leading-relaxed text-txtMuted">
-                Ambang kuantil 1/3–2/3 dari {regime.data.thresholds.source === "train_only" ? "partisi latih" : "seluruh riwayat"}:
-                Hurst R/S {regime.data.thresholds.hurst.map((v) => v.toLocaleString("id-ID")).join("–")} (garis putus biru/oranye),
-                DFA α {regime.data.thresholds.dfa.map((v) => v.toLocaleString("id-ID")).join("–")} (titik-titik kuning). Garis hijau =
-                ER_q, skor kuantil Efficiency Ratio multiskala yang dipakai Trend-Aware Soft Consensus. Grafik dijarangkan menjadi{" "}
-                {regime.data.series.length.toLocaleString("id-ID")} titik; statistik dihitung dari{" "}
-                {regime.data.original_count.toLocaleString("id-ID")} jendela.
+                Ambang kuantil dari {regime.data.thresholds.source === "train_only" ? "data latih" : "seluruh riwayat"}:
+                Hurst R/S {regime.data.thresholds.hurst.map((v) => v.toLocaleString("id-ID")).join("–")} (garis putus biru/oranye) dan
+                DFA α {regime.data.thresholds.dfa.map((v) => v.toLocaleString("id-ID")).join("–")} (titik-titik kuning). Garis hijau
+                menampilkan skor efisiensi arah. Grafik diringkas menjadi{" "}
+                {regime.data.series.length.toLocaleString("id-ID")} titik dari total{" "}
+                {regime.data.original_count.toLocaleString("id-ID")} jendela pengamatan.
               </p>
             )}
             <p className="mt-2 text-2xs leading-relaxed text-txtMuted">
-              Perhatikan titik di mana garis biru (Hurst) dan oranye (DFA α) berada di sisi
-              berlawanan terhadap pita ambang — window seperti itulah yang dilabeli Uncertain
-              (rule).
+              Titik saat garis biru (Hurst) dan oranye (DFA α) berada di sisi berlawanan terhadap batas ambang ditandai sebagai Belum Jelas.
             </p>
           </Panel>
 
           <Panel
             title="Label per jendela"
-            subtitle="Jendela terbaru, tanpa penjarangan. H, α, dan ER_q menentukan label lewat Trend-Aware Soft Consensus."
+            subtitle="Daftar jendela pengamatan terbaru beserta nilai Hurst R/S, DFA α, dan skor efisiensi arah."
           >
             <WindowTable
               rows={[...(regime.data?.latest_windows ?? [])].reverse().slice(0, 12)}
@@ -103,7 +99,7 @@ export default function RegimeExplorerPage() {
           <div className="grid gap-3 lg:grid-cols-2">
             <Panel
               title="Distribusi Regime"
-              subtitle="Proporsi waktu tiap kategori sepanjang dataset"
+              subtitle="Proporsi waktu tiap kategori sepanjang riwayat data"
             >
               <div className="space-y-2">
                 {Object.entries(distribution).map(([key, val]: any) => (
@@ -133,7 +129,7 @@ export default function RegimeExplorerPage() {
 
             <Panel
               title="Matriks Transisi"
-              subtitle={`P(R_t+1 = j | R_t = i) — timeframe ${timeframe.toUpperCase()}`}
+              subtitle={`Peluang perpindahan kondisi ke jendela berikutnya (${timeframe.toUpperCase()})`}
             >
               <TransitionMatrix
                 categories={transition.data?.categories ?? []}
@@ -141,15 +137,15 @@ export default function RegimeExplorerPage() {
                 counts={transition.data?.counts}
               />
               <p className="mt-2 text-2xs leading-relaxed text-txtMuted">
-                Diagonal yang dominan menandakan regime cenderung bertahan dari satu jendela ke
+                Nilai diagonal yang tinggi menandakan suatu kondisi cenderung bertahan dari satu jendela ke
                 jendela berikutnya.
               </p>
             </Panel>
           </div>
 
           <Panel
-            title="Durasi Regime"
-            subtitle="Berapa lama tiap regime bertahan sebelum berpindah (satuan: window)"
+            title="Durasi Kondisi"
+            subtitle="Rata-rata lamanya tiap kondisi bertahan sebelum berpindah (satuan: jendela)"
           >
             <ResponsiveContainer width="100%" height={260}>
               <BarChart data={durationBars} margin={{ top: 5, right: 10, bottom: 5, left: -20 }}>
@@ -217,7 +213,7 @@ function WindowTable({ rows, example }: { rows: RegimePoint[]; example: RegimePo
             <th className="py-1 text-left">Bar terakhir (UTC)</th>
             <th className="py-1 text-right">Hurst R/S</th>
             <th className="py-1 text-right">DFA α</th>
-            <th className="py-1 text-right">ER_q</th>
+            <th className="py-1 text-right">Skor efisiensi arah</th>
             <th className="py-1 pl-4 text-left">Label</th>
           </tr>
         </thead>
@@ -226,7 +222,7 @@ function WindowTable({ rows, example }: { rows: RegimePoint[]; example: RegimePo
             <tr key={r.time} className={`border-b border-edge/50 ${r._example ? "bg-surface/70" : ""}`}>
               <td className="py-1">
                 {iso(r.time)}
-                {r._example && <span className="ml-2 font-sans text-2xs text-txtMuted">contoh uncertain terbaru</span>}
+                {r._example && <span className="ml-2 font-sans text-2xs text-txtMuted">contoh belum jelas terbaru</span>}
               </td>
               <td className="py-1 text-right">{fmt(r.hurst)}</td>
               <td className="py-1 text-right">{fmt(r.dfa_alpha)}</td>

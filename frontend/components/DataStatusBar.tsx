@@ -76,7 +76,7 @@ export default function DataStatusBar() {
       setMessage(
         res.errors?.length
           ? `Sebagian gagal: ${res.errors[0].error?.slice(0, 110)}`
-          : `Data diperbarui — ${added} bar baru.`
+          : `Data diperbarui (${added} bar baru).`
       );
       await load();
       // Panel lain membaca data turunan; muat ulang agar angkanya sinkron.
@@ -94,6 +94,9 @@ export default function DataStatusBar() {
 
   const isMock = status.is_mock;
   const anyStale = status.timeframes.some((t) => t.stale);
+  const providerName = status.provider
+    ? status.provider.charAt(0).toUpperCase() + status.provider.slice(1)
+    : "Binance";
 
   const tone = isMock
     ? "border-uncertainLowconf/40 bg-uncertainLowconf/10 text-uncertainLowconf"
@@ -103,27 +106,28 @@ export default function DataStatusBar() {
 
   return (
     <div className={`rounded border px-3 py-2 ${tone}`}>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <span className="flex items-center gap-1.5 text-[11px] font-semibold">
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2 text-[11.5px]">
+        <span className="flex items-center gap-1.5 font-semibold">
           <span
             className={`inline-block h-2 w-2 rounded-full ${
               isMock ? "bg-uncertainLowconf" : anyStale ? "bg-warn" : "bg-bullish"
             }`}
           />
-          {isMock ? "Data sintetis (mock)" : `Data live — ${status.provider}`}
+          {isMock ? "Data simulasi lokal" : `Data live ${providerName}`}
         </span>
 
         {status.timeframes.map((t) => (
-          <span key={t.timeframe} className="font-mono text-2xs opacity-90">
-            {t.timeframe.toUpperCase()}: {t.rows?.toLocaleString() ?? "—"} bar · terakhir{" "}
-            {formatDate(t.last_time)} ({formatAge(t.age_seconds)})
+          <span key={t.timeframe} className="opacity-90">
+            · {t.timeframe.toUpperCase()}:{" "}
+            <span className="font-mono">{t.rows?.toLocaleString("id-ID") ?? "–"}</span> bar
           </span>
         ))}
 
-        <span className="text-2xs opacity-70">
+        <span className="opacity-85">
+          ·{" "}
           {status.scheduler.running
-            ? `auto-refresh tiap ${status.scheduler.refresh_minutes} menit`
-            : "auto-refresh nonaktif"}
+            ? `Pembaruan otomatis tiap ${status.scheduler.refresh_minutes} menit.`
+            : "Pembaruan otomatis nonaktif."}
         </span>
 
         <button
@@ -131,14 +135,13 @@ export default function DataStatusBar() {
           disabled={refreshing}
           className="ml-auto rounded border border-current/40 px-2.5 py-1 text-[11px] transition hover:bg-white/5 disabled:opacity-50"
         >
-          {refreshing ? "Menarik data…" : "Refresh sekarang"}
+          {refreshing ? "Menarik data…" : "Perbarui sekarang"}
         </button>
       </div>
 
       {!isMock && (
-        <div className="mt-1.5 text-2xs opacity-70">
-          Bar yang belum tutup sengaja dibuang, sehingga jeda satu bar dari waktu
-          sekarang adalah perilaku normal — bukan tanda data tertinggal.
+        <div className="mt-1.5 text-2xs opacity-80">
+          Bar yang belum selesai ditutup otomatis diabaikan agar perhitungan tetap konsisten.
         </div>
       )}
 
