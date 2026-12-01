@@ -23,6 +23,10 @@ const config: Config = {
         bearish: "rgb(var(--c-bearish) / <alpha-value>)",
         // Aksen merek (navigasi, pilihan aktif). Bukan penanda naik/turun.
         accent: "rgb(var(--c-accent) / <alpha-value>)",
+        // Teks di atas latar aksen penuh (tombol utama).
+        onAccent: "rgb(var(--c-on-accent) / <alpha-value>)",
+        // Oranye merek untuk tulisan logo; tidak ikut berubah bersama warna aksen.
+        brand: "rgb(var(--c-brand) / <alpha-value>)",
         warn: "rgb(var(--c-warn) / <alpha-value>)",
 
         // Kategori regime — biru/emas/ungu, bukan hijau/merah.
@@ -35,6 +39,8 @@ const config: Config = {
       fontFamily: {
         mono: ["ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "monospace"],
         sans: ["Inter", "system-ui", "-apple-system", "Segoe UI", "sans-serif"],
+        // Huruf tulisan logo (lihat @font-face di globals.css).
+        brand: ["Plus Jakarta Sans", "Inter", "system-ui", "-apple-system", "Segoe UI", "sans-serif"],
       },
       fontSize: {
         "2xs": ["10px", "14px"],

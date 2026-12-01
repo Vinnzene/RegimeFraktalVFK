@@ -1,6 +1,7 @@
 /** Kuesioner System Usability Scale (SUS; Brooke, 1996) RFraktal: instrumen, skor, rekap, CSV. */
 
-export const SUS_VERSION = "sus-v2";
+/** v3: halaman wajib hanya menu Pasar dan Strategi (menu Identifikasi khusus admin). */
+export const SUS_VERSION = "sus-v3";
 
 /** Teks 10 butir SUS (terjemahan Bahasa Indonesia). Butir ganjil positif, genap negatif. */
 export const SUS_ITEMS: string[] = [
@@ -31,8 +32,10 @@ export const EXPERIENCE_MAX_MONTHS = 600;
 export const AGE_MIN = 15;
 export const AGE_MAX = 100;
 
-/** Halaman yang wajib dibuka sebelum kuesioner (responden boleh mencoba halaman lain). */
-/** Semua halaman di menu Pasar, Identifikasi, dan Strategi; semuanya wajib dibuka sebelum kuesioner. */
+/**
+ * Daftar halaman yang dikenal kuesioner. Halaman Identifikasi tetap terdaftar agar kunjungan
+ * responden lama (sus-v2) tetap terbaca di rekap dan ekspor, tetapi tidak lagi wajib.
+ */
 export const EXPLORE_PAGES = [
   { group: "Pasar", key: "ringkasan", href: "/", label: "Ringkasan", hint: "Kondisi pasar 1H & 4H, grafik harga berpita kondisi, riwayat kondisi." },
   { group: "Pasar", key: "analisis", href: "/analisis", label: "Analisis Aset", hint: "Identifikasi regime untuk pair atau ticker lain (Binance, Yahoo)." },
@@ -50,9 +53,15 @@ export const EXPLORE_PAGES = [
 
 export const EXPLORE_GROUPS = ["Pasar", "Identifikasi", "Strategi"] as const;
 
+/** Menu yang terbuka untuk pengguna biasa; menu Identifikasi khusus admin. */
+export const REQUIRED_GROUPS = ["Pasar", "Strategi"] as const;
+
+/** Halaman yang wajib dibuka sebelum kuesioner: semua halaman di menu Pasar dan Strategi. */
+export const REQUIRED_PAGES = EXPLORE_PAGES.filter((p) => (REQUIRED_GROUPS as readonly string[]).includes(p.group));
+
 export const CONSENT_TEXT = [
   "Kuesioner ini bagian dari penelitian skripsi tentang aplikasi identifikasi regime fraktal BTC/USDT (RFraktal).",
-  "Anda akan mencoba aplikasi secara bebas (semua halaman di menu Pasar, Identifikasi, dan Strategi), lalu mengisi 10 pernyataan System Usability Scale (SUS). Perkiraan waktu 20–30 menit. Tidak ada jawaban benar atau salah; yang dinilai adalah aplikasinya, bukan Anda.",
+  "Anda akan mencoba aplikasi secara bebas (semua halaman di menu Pasar dan Strategi), lalu mengisi 10 pernyataan System Usability Scale (SUS). Perkiraan waktu 20–30 menit. Tidak ada jawaban benar atau salah; yang dinilai adalah aplikasinya, bukan Anda.",
   "Yang disimpan: kode responden (mis. R01), peran, lama pengalaman trading/analisis kripto, usia (opsional), halaman yang dibuka dari daftar, jawaban kuesioner, saran, dan waktu pengisian. Nama dan email akun tidak disimpan bersama jawaban; akun hanya dipakai agar satu orang mengisi satu kali.",
   "Jawaban tidak dapat diubah setelah dikirim. Partisipasi bersifat sukarela dan Anda dapat berhenti kapan saja sebelum mengirim.",
 ];

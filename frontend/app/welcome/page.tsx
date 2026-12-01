@@ -74,8 +74,8 @@ function Nav() {
       <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-6 px-5">
         <Link href="/welcome" className="flex items-center gap-2">
           <BrandMark size={28} />
-          <span className="text-[16px] font-semibold tracking-tight text-txt">
-            R<span className="text-accent">Fraktal</span>
+          <span className="font-brand text-[18px] font-extrabold leading-none tracking-[-0.02em] text-txt">
+            R<span className="text-brand">Fraktal</span>
           </span>
         </Link>
         <nav className="hidden items-center gap-6 text-[14px] text-txtDim md:flex" aria-label="Navigasi landing">

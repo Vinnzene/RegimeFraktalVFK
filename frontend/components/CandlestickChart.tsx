@@ -251,6 +251,7 @@ export default function CandlestickChart({
   abstainTau = 0.75,
   drawingKey,
   fill = false,
+  flat = false,
   toolbarStart,
   toolbarEnd,
   footerNote,
@@ -277,6 +278,8 @@ export default function CandlestickChart({
   drawingKey?: string;
   /** Tata letak penuh bergaya terminal: mengisi tinggi induk, alat gambar di kiri, rentang di bawah. */
   fill?: boolean;
+  /** Tanpa bingkai dan sudut membulat, untuk halaman yang tidak memakai kartu. */
+  flat?: boolean;
   /** Isi kiri toolbar atas pada tata letak penuh (mis. pemilih aset dan timeframe). */
   toolbarStart?: React.ReactNode;
   /** Isi kanan toolbar atas pada tata letak penuh (mis. tombol layar penuh). */
@@ -544,6 +547,10 @@ export default function CandlestickChart({
     if (!chart) return;
     const edge = themeColor("edge");
     const label = themeColor("txt-dim");
+    // Warna candle naik/turun mengikuti palet tema.
+    const up = themeColor("bullish");
+    const down = themeColor("bearish");
+    seriesRef.current?.applyOptions({ upColor: up, downColor: down, borderUpColor: up, borderDownColor: down, wickUpColor: up, wickDownColor: down });
     chart.applyOptions({
       layout: { background: { type: ColorType.Solid, color: themeColor("panel") }, textColor: themeColor("txt-dim") },
       grid: { vertLines: { color: themeColor("edge", 0.55) }, horzLines: { color: themeColor("edge", 0.55) } },
@@ -612,11 +619,13 @@ export default function CandlestickChart({
       }))
     );
 
+    const volUp = themeColor("bullish", 0.35);
+    const volDown = themeColor("bearish", 0.35);
     volume.setData(
       candles.map((c) => ({
         time: c.time as Time,
         value: c.volume,
-        color: c.close >= c.open ? "rgba(46,189,133,0.35)" : "rgba(246,70,93,0.35)",
+        color: c.close >= c.open ? volUp : volDown,
       }))
     );
 
@@ -1891,8 +1900,8 @@ export default function CandlestickChart({
   }
 
   return (
-    <div className="overflow-hidden rounded-md border border-edge bg-panel">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-b border-edge bg-surface/40 px-3 py-2">
+    <div className={flat ? "overflow-hidden bg-panel" : "overflow-hidden rounded-md border border-edge bg-panel"}>
+      <div className={`flex flex-wrap items-center gap-x-4 gap-y-1.5 border-b border-edge bg-surface/40 py-2 ${flat ? "px-5" : "px-3"}`}>
         <div className="flex items-center gap-2">
           <span className="font-sans text-[13px] font-semibold tracking-tight text-txt">{symbol}</span>
           <span className="rounded bg-edge px-1.5 py-0.5 font-mono text-2xs text-txtDim">{timeframe.toUpperCase()}</span>

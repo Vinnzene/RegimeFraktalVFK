@@ -6,6 +6,7 @@ import {
   AGE_MIN,
   EXPERIENCE_MAX_MONTHS,
   EXPLORE_PAGES,
+  REQUIRED_PAGES,
   ROLE_OPTIONS,
   SUS_VERSION,
   SusInputError,
@@ -130,10 +131,10 @@ export async function visit(user: SessionUser, page: string): Promise<SusRespons
   return r;
 }
 
-/** "Saya sudah mencoba, lanjut ke kuesioner": ketiga halaman wajib sudah dibuka. */
+/** "Saya sudah mencoba, lanjut ke kuesioner": semua halaman wajib (menu Pasar dan Strategi) sudah dibuka. */
 export async function exploreDone(user: SessionUser): Promise<SusResponse> {
   const r = requireStatus(await getResponse(user), "explore");
-  const missing = EXPLORE_PAGES.filter((p) => !r.visited[p.key]).map((p) => p.label);
+  const missing = REQUIRED_PAGES.filter((p) => !r.visited[p.key]).map((p) => p.label);
   if (missing.length) throw new SusError(`Buka dulu halaman: ${missing.join(", ")}.`);
   r.status = "questionnaire";
   r.explore_done_at = now();

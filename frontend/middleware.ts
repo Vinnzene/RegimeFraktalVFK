@@ -2,8 +2,13 @@ import { NextResponse, type NextRequest } from "next/server";
 import { readSession } from "@/lib/session";
 
 /** Semua halaman dan API wajib login, kecuali landing page. */
-/** Hanya untuk admin: grup Riset (termasuk Walk-Forward multi-aset), Arsip Fase 0, dan Tentang. */
+/** Hanya untuk admin: grup Identifikasi, Riset (termasuk Walk-Forward multi-aset), Arsip Fase 0, dan Tentang. */
 const ADMIN_ONLY = [
+  "/evaluasi-identifikasi",
+  "/regime-explorer",
+  "/timeframe-comparison",
+  "/swt",
+  "/attention",
   "/walk-forward-evaluation",
   "/uji-ketahanan",
   "/multifractal",
@@ -56,5 +61,6 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!login|welcome|landing/|api/session|_next/static|_next/image|favicon.ico|icon.svg|data/|reports/).*)"],
+  // fonts/: huruf logo juga dipakai halaman login dan landing, jadi tidak boleh menunggu login.
+  matcher: ["/((?!login|welcome|landing/|fonts/|api/session|_next/static|_next/image|favicon.ico|icon.svg|data/|reports/).*)"],
 };

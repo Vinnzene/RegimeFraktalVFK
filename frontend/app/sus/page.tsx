@@ -7,8 +7,8 @@ import {
   AGE_MIN,
   CONSENT_TEXT,
   EXPERIENCE_MAX_MONTHS,
-  EXPLORE_GROUPS,
-  EXPLORE_PAGES,
+  REQUIRED_GROUPS,
+  REQUIRED_PAGES,
   ROLE_OPTIONS,
   SUS_ITEMS,
   SUS_SCALE,
@@ -201,7 +201,7 @@ function Consent({ onDone, onError }: { onDone: (r: PublicSus | null) => void; o
 function Explore({ response, onUpdate, onError }: { response: PublicSus; onUpdate: (r: PublicSus | null) => void; onError: (e: string | null) => void }) {
   const [busy, setBusy] = useState(false);
   const opened = (key: string) => Boolean(response.visited?.[key]);
-  const allOpened = EXPLORE_PAGES.every((p) => opened(p.key));
+  const allOpened = REQUIRED_PAGES.every((p) => opened(p.key));
 
   const open = (key: string) => {
     // Tautan dibuka di tab baru oleh browser; kunjungan dicatat di latar belakang.
@@ -217,14 +217,14 @@ function Explore({ response, onUpdate, onError }: { response: PublicSus; onUpdat
         <h2 className="text-[17px] font-semibold text-txt">Silakan mencoba aplikasi</h2>
         <p className="mt-2 text-[13.5px] leading-relaxed text-txtDim">
           Buka semua halaman di bawah (masing-masing di tab baru), coba fiturnya, lalu kembali ke tab ini. Halaman dikelompokkan
-          sesuai menu Pasar, Identifikasi, dan Strategi. Tidak ada tugas yang dinilai; yang penting kesan Anda saat memakai aplikasi.
+          sesuai menu Pasar dan Strategi. Tidak ada tugas yang dinilai; yang penting kesan Anda saat memakai aplikasi.
         </p>
       </div>
-      {EXPLORE_GROUPS.map((g) => (
+      {REQUIRED_GROUPS.map((g) => (
       <div key={g}>
       <h3 className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-txtMuted">Menu {g}</h3>
       <ul className="space-y-2">
-        {EXPLORE_PAGES.filter((p) => p.group === g).map((p) => (
+        {REQUIRED_PAGES.filter((p) => p.group === g).map((p) => (
           <li key={p.key} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-edge px-4 py-3">
             <div>
               <div className="flex items-center gap-2 text-[13.5px] font-medium text-txt">
@@ -274,7 +274,7 @@ function Explore({ response, onUpdate, onError }: { response: PublicSus; onUpdat
         </button>
         {!allOpened && (
           <span className="text-[12px] text-txtMuted">
-            {EXPLORE_PAGES.filter((p) => !opened(p.key)).length} halaman belum dibuka
+            {REQUIRED_PAGES.filter((p) => !opened(p.key)).length} halaman belum dibuka
           </span>
         )}
       </div>

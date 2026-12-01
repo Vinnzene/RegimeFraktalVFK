@@ -26,7 +26,9 @@ const GROUPS: NavGroup[] = [
     ],
   },
   {
+    // Bukti teknis di balik model: hanya untuk admin. Pengguna biasa cukup menu Pasar dan Strategi.
     label: "Identifikasi",
+    adminOnly: true,
     items: [
       { href: "/evaluasi-identifikasi", label: "Hasil Uji Identifikasi", hint: "Persentase identifikasi benar per kelas (backtest) dan per tahap walk-forward, BTC/USDT 1H & 4H" },
       { href: "/regime-explorer", label: "Hurst-DFA Klasik", hint: "Pembanding: label konsensus R/S–DFA, perpindahan & durasi" },
@@ -87,7 +89,7 @@ export default function TopNav() {
       .then((r) => (r.ok ? r.json() : null))
       .then((r) => setUjiTerbuka(Boolean(r?.open)))
       .catch(() => setUjiTerbuka(false));
-    // Grup Riset, Arsip Fase 0, dan Tentang hanya untuk akun admin.
+    // Grup Identifikasi, Riset, Arsip Fase 0, dan Tentang hanya untuk akun admin.
     fetch("/api/me", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((r) => setAdmin(Boolean(r?.admin)))
@@ -137,8 +139,8 @@ export default function TopNav() {
     <div ref={navRef} className="flex h-12 shrink-0 items-center gap-1 border-b border-edge bg-panel px-3">
       <Link href="/" className="mr-4 flex shrink-0 items-center gap-2">
         <BrandMark size={26} />
-        <span className="hidden font-sans text-[13px] font-semibold tracking-tight text-txt sm:inline">
-          R<span className="text-accent">Fraktal</span>
+        <span className="hidden font-brand text-[16px] font-extrabold leading-none tracking-[-0.02em] text-txt sm:inline">
+          R<span className="text-brand">Fraktal</span>
         </span>
       </Link>
 
@@ -188,18 +190,20 @@ export default function TopNav() {
           );
         })}
 
-        <Link
-          href="/evaluasi-identifikasi"
-          className={`ml-2 flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[12px] font-medium transition-colors ${
-            isActive(pathname, "/evaluasi-identifikasi")
-              ? "border-accent bg-accent/15 text-accent"
-              : "border-edge bg-surface/50 text-txt hover:border-accent/60 hover:text-accent"
-          }`}
-          title="Persentase identifikasi benar: historical backtesting dan 5-fold walk-forward, BTC/USDT 1H & 4H"
-        >
-          <span className="h-1.5 w-1.5 rounded-full bg-accent" />
-          Hasil Uji Identifikasi
-        </Link>
+        {admin && (
+          <Link
+            href="/evaluasi-identifikasi"
+            className={`ml-2 flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[12px] font-medium transition-colors ${
+              isActive(pathname, "/evaluasi-identifikasi")
+                ? "border-accent bg-accent/15 text-accent"
+                : "border-edge bg-surface/50 text-txt hover:border-accent/60 hover:text-accent"
+            }`}
+            title="Persentase identifikasi benar: historical backtesting dan 5-fold walk-forward, BTC/USDT 1H & 4H"
+          >
+            <span className="h-1.5 w-1.5 rounded-full bg-accent" />
+            Hasil Uji Identifikasi
+          </Link>
+        )}
       </nav>
 
       <div className="ml-auto flex items-center gap-2">

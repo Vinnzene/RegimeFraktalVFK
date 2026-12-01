@@ -46,8 +46,8 @@ const STEPS: Step[] = [
       <>
         <p>Kesimpulan utama ada di sini: kondisi pasar menurut model, beserta tingkat keyakinannya.</p>
         <p className="mt-2">
-          Bila keyakinan di bawah ambang, label ditandai <b>ragu</b>. Chip &quot;1H &amp; 4H sepakat&quot; menunjukkan apakah dua skala waktu
-          memberi kesimpulan yang sama.
+          Bila keyakinan di bawah ambang, label ditandai <b>ragu</b>. Panel di sisi kanan menunjukkan apakah skala 1H dan 4H memberi
+          kesimpulan yang sama.
         </p>
       </>
     ),
@@ -80,6 +80,7 @@ const STEPS: Step[] = [
   {
     target: ["nav-identifikasi"],
     only: "desktop",
+    audience: "admin",
     title: "Menu Identifikasi",
     body: (
       <p>
@@ -104,8 +105,8 @@ const STEPS: Step[] = [
     title: "Semua menu",
     body: (
       <p>
-        Ketuk <b>Menu</b> untuk membuka semua halaman: <b>Pasar</b> (ringkasan, analisis aset lain), <b>Identifikasi</b> (hasil uji, Hurst-DFA,
-        wavelet, dan fokus model), serta <b>Strategi</b> (strategi per kondisi, notifikasi Telegram).
+        Ketuk <b>Menu</b> untuk membuka semua halaman: <b>Pasar</b> (ringkasan, analisis aset lain) dan <b>Strategi</b> (strategi per
+        kondisi, notifikasi Telegram).
       </p>
     ),
   },

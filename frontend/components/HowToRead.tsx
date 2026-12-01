@@ -63,8 +63,8 @@ export default function HowToRead() {
               atau 4 jam. 4H lebih tenang, 1H lebih detail.
             </li>
             <li>
-              <b className="text-txt">Meteran Hurst &amp; DFA</b> adalah dua alat ukur. Penanda di zona biru
-              berarti tren berlanjut, abu-abu acak, kuning cenderung berbalik.
+              <b className="text-txt">Tanda ragu</b> muncul bila keyakinan model di bawah 75%. Anggap hasilnya
+              belum pasti sampai keyakinannya naik.
             </li>
           </ol>
 

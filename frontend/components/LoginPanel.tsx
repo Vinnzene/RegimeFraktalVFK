@@ -196,7 +196,7 @@ export default function LoginPanel({
         <section className="relative hidden flex-col justify-between px-12 py-10 lg:flex xl:px-16">
           <Link href="/welcome" className="flex w-fit items-center gap-3">
             <BrandMark size={38} />
-            <span className="text-[19px] font-semibold tracking-[0.04em]">
+            <span className="font-brand text-[21px] font-extrabold leading-none tracking-[-0.02em]">
               R<span className="text-[#ff8a3d]">Fraktal</span>
             </span>
           </Link>
@@ -261,7 +261,7 @@ export default function LoginPanel({
           <div className="relative w-full max-w-[420px] rounded-2xl border border-[#ff8a3d]/45 bg-white/[0.06] p-7 shadow-[0_0_0_1px_rgba(255,138,61,0.08),0_0_60px_-10px_rgba(255,106,0,0.45),0_30px_80px_-20px_rgba(0,0,0,0.8)] backdrop-blur-xl sm:p-9">
             <div className="flex flex-col items-center text-center">
               <BrandMark size={64} />
-              <div className="mt-2 text-[20px] font-semibold tracking-[0.04em]">
+              <div className="mt-2 font-brand text-[22px] font-extrabold leading-none tracking-[-0.02em]">
                 R<span className="text-[#ff8a3d]">Fraktal</span>
               </div>
               <h2 className="mt-5 text-[26px] font-medium tracking-tight">{title}</h2>

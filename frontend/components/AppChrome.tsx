@@ -13,6 +13,10 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
   if (pathname === "/login" || pathname === "/welcome") return <>{children}</>;
   // Halaman chart penuh: tanpa bar ticker BTC dan tanpa padding, agar chart mengisi layar.
   const fullBleed = pathname === "/analisa-teknikal";
+  // Ringkasan sudah menampilkan harga di kartu atas, jadi bar ticker tidak diulang.
+  const hideTicker = fullBleed || pathname === "/";
+  // Ringkasan tampil rata tanpa kartu: satu permukaan penuh sampai ke tepi layar.
+  const flush = pathname === "/";
 
   return (
     <UserProvider>
@@ -20,9 +24,9 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
         <div className="flex h-screen flex-col overflow-hidden">
           <div className="relative z-40 shrink-0">
             <TopNav />
-            {!fullBleed && <TopBar />}
+            {!hideTicker && <TopBar />}
           </div>
-          <main className={fullBleed ? "min-h-0 flex-1 overflow-hidden" : "flex-1 overflow-y-auto p-3"}>{children}</main>
+          <main className={fullBleed ? "min-h-0 flex-1 overflow-hidden" : flush ? "flex-1 overflow-y-auto bg-panel" : "flex-1 overflow-y-auto p-3"}>{children}</main>
         </div>
         <GuidedTour />
       </ConfigProvider>
