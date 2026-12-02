@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import CandlestickChart from "@/components/CandlestickChart";
-import { api, type Candle } from "@/lib/api-client";
+import { api, type AiRegimePoint, type Candle } from "@/lib/api-client";
+import { REGIME_META, REGIME_PLAIN, type Regime } from "@/lib/regime";
 
 /** Analisa teknikal dengan chart penuh layar: semua indikator RFraktal dan alat gambar dasar. */
 
@@ -42,6 +43,11 @@ const INTERVALS = [
 ];
 // Rentang awal yang wajar per timeframe.
 const DEFAULT_RANGE: Record<string, string> = { "15m": "1D", "1h": "1M", "4h": "3M", "1d": "1Y", "1w": "ALL" };
+// Model identifikasi hanya menilai BTC/USDT pada 1H dan 4H; di luar itu pita kondisi tidak ada.
+const BAND_SYMBOL = "BTCUSDT";
+const BAND_TFS = ["1h", "4h"];
+const BAND_KEY = "rfraktal.analisa-teknikal.pita-kondisi";
+const BAND_LEGEND: Regime[] = ["persistent", "random_like", "anti_persistent"];
 
 /** Menu tarik-turun sederhana: tutup saat klik di luar atau tekan Esc. */
 function useDismiss(open: boolean, close: () => void) {
@@ -203,6 +209,49 @@ export default function AnalisaTeknikalPage() {
   const [full, setFull] = useState(false);
   const shell = useRef<HTMLDivElement>(null);
 
+  // Pita kondisi pasar: pilihan hidup/mati diingat di peramban ini.
+  const [bandOn, setBandOn] = useState(false);
+  const [band, setBand] = useState<{ series: AiRegimePoint[]; tau: number } | null>(null);
+  const [bandError, setBandError] = useState<string | null>(null);
+  const bandAvailable = asset.symbol === BAND_SYMBOL && BAND_TFS.includes(tf);
+  useEffect(() => {
+    try {
+      setBandOn(window.localStorage.getItem(BAND_KEY) === "1");
+    } catch {
+      /* penyimpanan peramban tidak tersedia */
+    }
+  }, []);
+  const toggleBand = () =>
+    setBandOn((on) => {
+      try {
+        window.localStorage.setItem(BAND_KEY, on ? "0" : "1");
+      } catch {
+        /* penyimpanan peramban tidak tersedia */
+      }
+      return !on;
+    });
+  useEffect(() => {
+    setBand(null);
+    setBandError(null);
+    if (!bandOn || !bandAvailable) return;
+    let stop = false;
+    api
+      .aiRegime(tf)
+      .then((r) => !stop && setBand({ series: r.series, tau: r.detector?.abstain_tau ?? 0.75 }))
+      .catch((e: Error) => !stop && setBandError(e.message));
+    return () => {
+      stop = true;
+    };
+  }, [bandOn, bandAvailable, tf]);
+  const bandShown = bandOn && bandAvailable && Boolean(band?.series.length);
+  const bandTitle = !bandAvailable
+    ? "Pita kondisi pasar hanya tersedia untuk BTC/USDT 1H dan 4H"
+    : bandError
+      ? `Pita kondisi pasar gagal dimuat: ${bandError}`
+      : bandOn
+        ? "Sembunyikan pita kondisi pasar"
+        : "Tampilkan pita kondisi pasar dari model identifikasi";
+
   useEffect(() => {
     let stop = false;
     // Kosongkan dulu agar candle aset lama tidak tampil dengan nama aset baru.
@@ -241,7 +290,9 @@ export default function AnalisaTeknikalPage() {
         key={`${asset.symbol}-${tf}`}
         fill
         candles={candles}
-        showRegime={false}
+        showRegime={bandShown}
+        regimes={bandShown ? band?.series : undefined}
+        abstainTau={band?.tau}
         symbol={asset.label}
         timeframe={tf}
         defaultRange={DEFAULT_RANGE[tf] ?? "3M"}
@@ -259,6 +310,29 @@ export default function AnalisaTeknikalPage() {
           </>
         }
         toolbarEnd={
+          <>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={bandOn && bandAvailable}
+            disabled={!bandAvailable}
+            onClick={toggleBand}
+            title={bandTitle}
+            className={`flex items-center gap-2 rounded border px-2.5 py-1 text-[11.5px] transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45 ${
+              bandOn && bandAvailable ? "border-accent/60 text-accent" : "border-edge text-txtDim enabled:hover:border-accent/60 enabled:hover:text-accent"
+            }`}
+          >
+            <span className="hidden sm:inline">Pita kondisi</span>
+            <span className="sm:hidden">Pita</span>
+            <span
+              aria-hidden
+              className={`relative h-3.5 w-6 rounded-full transition ${bandOn && bandAvailable ? "bg-accent/70" : "bg-edge"}`}
+            >
+              <span
+                className={`absolute top-0.5 h-2.5 w-2.5 rounded-full bg-txt transition-all ${bandOn && bandAvailable ? "left-3" : "left-0.5"}`}
+              />
+            </span>
+          </button>
           <button
             type="button"
             onClick={toggleFull}
@@ -271,10 +345,25 @@ export default function AnalisaTeknikalPage() {
               {full ? <path d="M8 3v5H3M12 3v5h5M8 17v-5H3M12 17v-5h5" /> : <path d="M3 8V3h5M17 8V3h-5M3 12v5h5M17 12v5h-5" />}
             </svg>
           </button>
+          </>
         }
         footerNote={
           <span title="Data dari Binance (kripto, PAXG) dan Yahoo Finance (emas, saham IDX), maksimal 1.500 candle. Gambar tersimpan di peramban ini.">
-            {asset.source === "binance" ? "Binance" : "Yahoo Finance"} · bukan hasil sistem regime, lihat{" "}
+            {asset.source === "binance" ? "Binance" : "Yahoo Finance"} ·{" "}
+            {bandShown ? (
+              <>
+                pita kondisi:{" "}
+                {BAND_LEGEND.map((k) => (
+                  <span key={k} className="mr-2 inline-flex items-center gap-1">
+                    <span className="inline-block h-2 w-2 rounded-sm" style={{ backgroundColor: REGIME_META[k].color }} aria-hidden />
+                    {REGIME_PLAIN[k].name}
+                  </span>
+                ))}
+                · rincian di{" "}
+              </>
+            ) : (
+              <>bukan hasil sistem regime, lihat{" "}</>
+            )}
             <Link href="/" className="text-accent hover:underline">Ringkasan</Link> · bukan saran investasi
           </span>
         }

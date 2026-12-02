@@ -283,6 +283,9 @@ export const api = {
       tf,
       bars,
     }),
+  /** Top Assets: pair yang diidentifikasi berkala oleh server (tipe di analyses-client). */
+  topAssets: () => get<unknown>("/api/v1/top-assets"),
+  topAsset: (symbol: string) => get<unknown>(`/api/v1/top-assets/${encodeURIComponent(symbol)}`),
   regime: (tf: string) =>
     get<{
       series: RegimePoint[];

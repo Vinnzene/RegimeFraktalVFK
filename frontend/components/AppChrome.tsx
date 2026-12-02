@@ -14,9 +14,10 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
   // Halaman chart penuh: tanpa bar ticker BTC dan tanpa padding, agar chart mengisi layar.
   const fullBleed = pathname === "/analisa-teknikal";
   // Ringkasan sudah menampilkan harga di kartu atas, jadi bar ticker tidak diulang.
-  const hideTicker = fullBleed || pathname === "/";
   // Ringkasan tampil rata tanpa kartu: satu permukaan penuh sampai ke tepi layar.
-  const flush = pathname === "/";
+  // Rincian satu aset (/analisis/<id atau simbol>) memakai tampilan yang sama.
+  const flush = pathname === "/" || /^\/analisis\/[^/]+$/.test(pathname);
+  const hideTicker = fullBleed || flush;
 
   return (
     <UserProvider>

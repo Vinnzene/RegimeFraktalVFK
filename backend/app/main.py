@@ -11,8 +11,8 @@ from fastapi.responses import JSONResponse
 
 from app.core.config import get_config
 from app.db.repository import InvalidIdentifier
-from app.routers import analysis, internal, meta, model, ohlcv
-from app.services import regime_notifier, scheduler, telegram_bot
+from app.routers import analysis, internal, meta, model, ohlcv, top_assets as top_assets_router
+from app.services import regime_notifier, scheduler, telegram_bot, top_assets
 from app.services.inference import ModelUnavailable
 
 
@@ -27,8 +27,13 @@ async def lifespan(_: FastAPI):
         telegram_bot.start(regime_notifier.status_text)
     except Exception:  # noqa: BLE001
         pass
+    try:
+        top_assets.start()
+    except Exception:  # noqa: BLE001
+        pass
     yield
     scheduler.stop()
+    top_assets.stop()
     telegram_bot.stop()
 
 
@@ -74,6 +79,7 @@ app.include_router(internal.fitting_router)
 app.include_router(internal.wavelet_router)
 app.include_router(ohlcv.router)
 app.include_router(analysis.router)
+app.include_router(top_assets_router.router)
 app.include_router(model.router)
 
 

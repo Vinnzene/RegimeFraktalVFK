@@ -533,12 +533,13 @@ export default function CandlestickChart({
       lineRefs.current = {};
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fill ? 0 : height]);
+  }, []);
 
-  // Tata letak penuh: ubah tinggi tanpa membuat ulang chart (zoom dan geser tetap).
+  // Tinggi diubah tanpa membuat ulang chart: zoom dan geser tetap, dan data yang sudah
+  // terpasang tidak hilang (chart baru akan kosong sampai candle berubah lagi).
   useEffect(() => {
-    if (fill) chartRef.current?.applyOptions({ height: effH });
-  }, [fill, effH]);
+    chartRef.current?.applyOptions({ height: effH });
+  }, [effH]);
 
   // Efek 1b — warna mengikuti tema.
   const theme = useTheme();
@@ -1726,7 +1727,8 @@ export default function CandlestickChart({
         {(fill || indicators || (showRegime && regimes.length > 0)) && (
           <div className="pointer-events-none absolute left-2 top-1.5 z-[4] flex max-w-[78%] flex-col gap-0.5 rounded-md bg-panel/80 px-1.5 py-1 font-mono text-[11px] backdrop-blur-[2px]">
             {fill && ohlcRow}
-            {showRegime && regimes.length > 0 && (
+            {/* Tata letak penuh punya sakelar pita sendiri di toolbar, jadi baris ini tidak diulang di sana. */}
+            {!fill && showRegime && regimes.length > 0 && (
               <LegendRow name="Pita kondisi pasar" hidden={!showBand} onHide={() => toggleHidden("regime")} />
             )}
             {isOn("trend") && (

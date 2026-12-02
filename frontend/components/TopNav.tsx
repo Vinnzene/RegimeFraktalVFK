@@ -20,7 +20,7 @@ const GROUPS: NavGroup[] = [
     label: "Pasar",
     items: [
       { href: "/", label: "Ringkasan", hint: "Kondisi pasar 1H & 4H menurut model identifikasi AI + grafik harga" },
-      { href: "/analisis", label: "Analisis Aset", hint: "Identifikasi regime untuk pair/ticker apa pun (Binance, Yahoo) · 10 per hari" },
+      { href: "/analisis", label: "Analisis Aset", hint: "Top Assets berurut keyakinan model, atau analisis pair/ticker lain (Binance, Yahoo)" },
       { href: "/analisa-teknikal", label: "Analisa Teknikal", hint: "Tarik garis, fibonacci, dan indikator (TradingView)" },
       { href: "/orderflow-live", label: "Order Flow Live", hint: "Heatmap order book, footprint, delta & CVD (kripto)" },
     ],

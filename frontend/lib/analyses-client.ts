@@ -1,4 +1,4 @@
-import type { AiRegimeClass, AiRegimePoint, Candle, DetectorInfo } from "@/lib/api-client";
+import { api, type AiRegimeClass, type AiRegimePoint, type Candle, type DetectorInfo } from "@/lib/api-client";
 import type { RandomBand } from "@/components/RegimeOverview";
 
 /** Klien halaman Analisis Aset; memanggil rute Next.js /api/analyses (sesi login). */
@@ -24,6 +24,40 @@ export type AnalysisRecord = {
   error?: string | null;
 };
 
+/** Timeframe dan jumlah bar bawaan: pengguna cukup memilih aset. */
+export const PRESET_BARS = 2000;
+export const PRESET_TIMEFRAME: Record<AnalysisSource, string> = { binance: "1h", yahoo: "1d" };
+
+/** Baris tabel Top Assets; `status` selain "done" berarti masih dihitung atau gagal. */
+export type TopAssetRow = {
+  symbol: string;
+  label: string;
+  name: string;
+  status: "done" | "pending" | "failed";
+  error?: string | null;
+  price?: number;
+  change_24h?: number | null;
+  regime?: AiRegimeClass;
+  confidence?: number;
+  low_confidence?: boolean;
+  point_time?: number;
+  since?: number;
+  /** Kondisi pada titik-titik terakhir (terlama → terbaru), untuk pita mini. */
+  recent?: string[];
+  last_time?: number;
+  updated_at?: number;
+  experimental?: boolean;
+};
+
+export type TopAssetsResponse = {
+  timeframe: string;
+  bars: number;
+  stride_bars: number;
+  abstain_tau: number;
+  running: boolean;
+  items: TopAssetRow[];
+};
+
 export type AnalysisResult = {
   id: string;
   status: "queued" | "running" | "done" | "failed";
@@ -33,6 +67,9 @@ export type AnalysisResult = {
   symbol: string;
   timeframe: string;
   created_at: number;
+  /** Hasil Top Assets: dihitung berkala oleh server, bukan atas permintaan pengguna. */
+  top_asset?: boolean;
+  updated_at?: number;
   processing_seconds?: number;
   n_bars?: number;
   first_time?: number;
@@ -61,6 +98,8 @@ export const analyses = {
   create: (body: { source: AnalysisSource; symbol: string; timeframe: string; bars: number }) =>
     call<{ id: string }>("/api/analyses", { method: "POST", body: JSON.stringify(body) }),
   get: (id: string) => call<AnalysisResult>(`/api/analyses/${encodeURIComponent(id)}`),
+  top: () => api.topAssets() as Promise<TopAssetsResponse>,
+  topAsset: (symbol: string) => api.topAsset(symbol) as Promise<AnalysisResult>,
 };
 
 export function toCandles(c: AnalysisResult["candles"]): Candle[] {

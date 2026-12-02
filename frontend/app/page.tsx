@@ -2,12 +2,9 @@
 
 import { useEffect, useState } from "react";
 import CandlestickChart from "@/components/CandlestickChart";
-import CollapsiblePanel from "@/components/CollapsiblePanel";
-import DataStatusBar from "@/components/DataStatusBar";
 import Disclaimer from "@/components/Disclaimer";
 import HowToRead from "@/components/HowToRead";
 import { useRecentRegimes } from "@/components/MarketSummary";
-import ParameterBar from "@/components/ParameterBar";
 import RegimeHistoryTable from "@/components/RegimeHistoryTable";
 import RegimeLegend from "@/components/RegimeLegend";
 import { ArtiKondisi, KondisiHeader, KondisiPanel, SebaranKondisi } from "@/components/RingkasanSimple";
@@ -15,8 +12,6 @@ import { useAppConfig } from "@/components/ConfigContext";
 import { ApiState, useApi } from "@/components/useApi";
 import ChartCredits from "@/components/ChartCredits";
 import { api } from "@/lib/api-client";
-
-const pct = (v: number) => `${(v * 100).toLocaleString("id-ID", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
 
 export default function DashboardPage() {
   const { timeframe, config } = useAppConfig();
@@ -90,6 +85,7 @@ export default function DashboardPage() {
                 symbol={symbol}
                 timeframe={timeframe}
                 defaultRange="3M"
+                showToolbar={false}
                 legend={<RegimeLegend compact />}
                 abstainTau={tau}
                 flat
@@ -109,7 +105,7 @@ export default function DashboardPage() {
               ▸
             </span>
             <span className="text-[14px] font-medium text-txt">{showMore ? "Sembunyikan rincian" : "Rincian lainnya"}</span>
-            {!showMore && <span className="hidden text-[13px] text-txtMuted sm:inline">· riwayat, sebaran, arti kondisi, dan tentang model</span>}
+            {!showMore && <span className="hidden text-[13px] text-txtMuted sm:inline">· riwayat, sebaran, dan arti kondisi</span>}
           </button>
 
           {showMore && (
@@ -124,57 +120,9 @@ export default function DashboardPage() {
               {/* Panel lipat dipakai halaman lain juga; di sini bingkainya dilepas agar rata. */}
               <div className="border-t border-edge [&>section]:rounded-none [&>section]:border-0 [&>section]:border-b [&>section]:shadow-none">
                 <HowToRead />
-
-                <CollapsiblePanel title="Tentang model identifikasi" subtitle="Ringkasan arsitektur dan hasil pengujian">
-                  <ParameterBar showTimeframe={false} />
-                  {detector && (
-                    <dl className="mt-3 grid gap-2 text-[12.5px] sm:grid-cols-2">
-                      <div className="rounded-lg bg-surface/70 px-3 py-2">
-                        <dt className="text-txtMuted">Model</dt>
-                        <dd className="mt-0.5 text-txt">
-                          Hybrid Attention-BiLSTM · Ensemble {detector.ensemble_seeds.length} model
-                        </dd>
-                      </div>
-                      <div className="rounded-lg bg-surface/70 px-3 py-2">
-                        <dt className="text-txtMuted">Masukan</dt>
-                        <dd className="mt-0.5 text-txt">
-                          Sekuens persistensi 32 langkah dan 56 fitur statistik (termasuk energi SWT)
-                        </dd>
-                      </div>
-                      <div className="rounded-lg bg-surface/70 px-3 py-2">
-                        <dt className="text-txtMuted">Dilatih pada</dt>
-                        <dd className="mt-0.5 text-txt">
-                          BTC/USDT {detector.model_timeframe.toUpperCase()}, partisi latih 70% (2019–2024)
-                        </dd>
-                      </div>
-                      <div className="rounded-lg bg-surface/70 px-3 py-2">
-                        <dt className="text-txtMuted">Identifikasi benar ({detector.model_timeframe.toUpperCase()})</dt>
-                        <dd className="mt-0.5 font-mono text-txt">
-                          {detector.test_backtest.correct.toLocaleString("id-ID")}/{detector.test_backtest.n.toLocaleString("id-ID")} ({pct(detector.test_backtest.accuracy)})
-                          {detector.walk_forward_pooled && (
-                            <span className="font-sans text-txtDim">
-                              {" "}· Walk-forward <span className="font-mono text-txt">{pct(detector.walk_forward_pooled.accuracy)}</span>
-                            </span>
-                          )}
-                        </dd>
-                      </div>
-                    </dl>
-                  )}
-                  <p className="mt-3 text-[12px] leading-relaxed text-txtDim">
-                    Model menilai 500 bar terakhir secara berkala untuk mengidentifikasi kondisi pasar yang sedang berlangsung
-                    berdasarkan konsensus Hurst R/S, DFA-1, dan efisiensi arah. Angka ketepatan di atas diukur pada data uji yang
-                    terpisah dari data latih, dengan tingkat ketepatan terendah pada kondisi acak (random-like).
-                  </p>
-                </CollapsiblePanel>
-
-                <CollapsiblePanel title="Status data & catatan" subtitle="Sumber, pembaruan data, dan keterangan istilah">
-                  <DataStatusBar />
-                  <div className="mt-2">
-                    <Disclaimer variant="fractal" />
-                  </div>
-                  <ChartCredits className="mt-2" />
-                </CollapsiblePanel>
               </div>
+
+              <ChartCredits className="px-5 py-3" />
             </>
           )}
         </>

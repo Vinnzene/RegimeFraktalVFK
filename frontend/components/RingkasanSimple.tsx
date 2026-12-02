@@ -18,7 +18,9 @@ const AI_CLASSES: AiRegimeClass[] = ["persistent", "random_like", "anti_persiste
 
 const TITLE = "text-[17px] font-semibold tracking-tight text-txt";
 
-const price = (v: number) => v.toLocaleString("id-ID", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+// Aset berharga kecil (mis. DOGE, ADA) perlu desimal lebih banyak agar tidak tampil "0,15".
+const price = (v: number) =>
+  v.toLocaleString("id-ID", { minimumFractionDigits: 2, maximumFractionDigits: Math.abs(v) >= 100 ? 2 : Math.abs(v) >= 1 ? 4 : 6 });
 const percent = (v: number, d = 2) =>
   `${v >= 0 ? "+" : "−"}${Math.abs(v * 100).toLocaleString("id-ID", { minimumFractionDigits: d, maximumFractionDigits: d })}%`;
 
@@ -46,19 +48,31 @@ type Reading = {
   switches: number | null;
 };
 
+/**
+ * Bagian hasil identifikasi yang dibaca tampilan ini. Dipenuhi oleh respons Ringkasan
+ * (BTC/USDT) maupun hasil Analisis Aset, sehingga keduanya memakai komponen yang sama.
+ */
+export type KondisiSource = {
+  current_regime?: AiRegimeClass | null;
+  current_low_confidence?: boolean | null;
+  current_probabilities?: Record<AiRegimeClass, number> | null;
+  series?: { time: number; regime: string }[];
+  detector?: { abstain_tau: number };
+};
+
 /** Hasil identifikasi terbaru satu skala waktu dalam bentuk siap tampil. */
-function reading(d: AiRegimeResponse | null): Reading | null {
+function reading(d: KondisiSource | null | undefined): Reading | null {
   const key = d?.current_regime ?? null;
   if (!d || !key) return null;
   const low = Boolean(d.current_low_confidence);
   const shown: Regime = low ? "uncertain_lowconf" : key;
-  const run = runInfo(d.series);
+  const run = runInfo(d.series ?? []);
   return {
     key,
     name: REGIME_PLAIN[key].name,
     low,
     conf: d.current_probabilities?.[key] ?? null,
-    tau: d.detector.abstain_tau,
+    tau: d.detector?.abstain_tau ?? 0.75,
     color: REGIME_META[shown].color,
     since: run?.since ?? null,
     last: run?.last ?? null,
@@ -92,8 +106,21 @@ export function TimeframePills() {
   );
 }
 
-/** Judul kartu grafik: kondisi pasar sekarang sebagai satu kesimpulan besar. */
-export function KondisiHeader({ symbol, timeframe, active }: { symbol: string; timeframe: string; active: AiRegimeResponse | null }) {
+/**
+ * Judul kartu grafik: kondisi pasar sekarang sebagai satu kesimpulan besar.
+ * `end` mengganti pilihan skala waktu di sisi kanan (mis. tautan kembali di rincian aset).
+ */
+export function KondisiHeader({
+  symbol,
+  timeframe,
+  active,
+  end,
+}: {
+  symbol: string;
+  timeframe: string;
+  active: KondisiSource | null;
+  end?: React.ReactNode;
+}) {
   const r = reading(active);
   return (
     <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
@@ -116,9 +143,11 @@ export function KondisiHeader({ symbol, timeframe, active }: { symbol: string; t
           <div className="mt-2 h-8 w-64 max-w-full animate-pulse rounded bg-surface" aria-busy="true" />
         )}
       </div>
-      <span data-tour="timeframe">
-        <TimeframePills />
-      </span>
+      {end ?? (
+        <span data-tour="timeframe">
+          <TimeframePills />
+        </span>
+      )}
     </div>
   );
 }
@@ -144,25 +173,34 @@ function ReadingValue({ r }: { r: Reading | null }) {
   );
 }
 
-/** Panel kanan: semua angka kondisi pasar, rata dengan garis pemisah. */
+/**
+ * Panel kanan: semua angka kondisi pasar, rata dengan garis pemisah.
+ * Ringkasan mengisi `ai1h` dan `ai4h`; rincian satu aset mengisi `single` (satu skala waktu saja)
+ * dan `footer` sebagai pengganti tautan admin.
+ */
 export function KondisiPanel({
   symbol,
   timeframe,
-  ai1h,
-  ai4h,
+  ai1h = null,
+  ai4h = null,
+  single,
   candles,
+  footer,
 }: {
   symbol: string;
   timeframe: string;
-  ai1h: AiRegimeResponse | null;
-  ai4h: AiRegimeResponse | null;
+  ai1h?: AiRegimeResponse | null;
+  ai4h?: AiRegimeResponse | null;
+  single?: KondisiSource | null;
   candles: Candle[];
+  footer?: React.ReactNode;
 }) {
   // Halaman Identifikasi khusus admin (middleware ADMIN_ONLY), jadi tautannya hanya tampil untuk admin.
   const isAdmin = Boolean(useUser().me?.admin);
+  const solo = single !== undefined;
   const r1 = reading(ai1h);
   const r4 = reading(ai4h);
-  const r = timeframe === "4h" ? r4 : r1;
+  const r = solo ? reading(single) : timeframe === "4h" ? r4 : r1;
   // Kelas sama dan keduanya yakin = sepakat; kelas sama tetapi ada yang ragu dibedakan dari kelas berbeda.
   const agreement = r1 && r4 ? (r1.key !== r4.key ? "Berbeda" : r1.low || r4.low ? "Sama, salah satu ragu" : "Sepakat") : null;
   const last = candles.length ? candles[candles.length - 1] : null;
@@ -227,12 +265,20 @@ export function KondisiPanel({
       </dl>
 
       <dl className="px-5 py-2">
-        <Row label="Kondisi 1H">
-          <ReadingValue r={r1} />
-        </Row>
-        <Row label="Kondisi 4H">
-          <ReadingValue r={r4} />
-        </Row>
+        {solo ? (
+          <Row label={`Kondisi ${timeframe.toUpperCase()}`}>
+            <ReadingValue r={r} />
+          </Row>
+        ) : (
+          <>
+            <Row label="Kondisi 1H">
+              <ReadingValue r={r1} />
+            </Row>
+            <Row label="Kondisi 4H">
+              <ReadingValue r={r4} />
+            </Row>
+          </>
+        )}
         {agreement !== null && (
           <Row label="1H dan 4H" sub>
             {agreement}
@@ -245,7 +291,9 @@ export function KondisiPanel({
         )}
       </dl>
 
-      {isAdmin && (
+      {footer && <div className="px-5 py-4">{footer}</div>}
+
+      {!solo && isAdmin && (
         <div className="px-5 py-4">
           <Link
             href="/regime-explorer"
@@ -268,7 +316,18 @@ export function KondisiPanel({
 type Share = { key: string; share: number };
 
 /** Seberapa sering tiap kondisi terjadi: 30 hari terakhir dibanding seluruh riwayat. */
-export function SebaranKondisi({ recent, allTime, switches }: { recent: Share[]; allTime: Share[]; switches: number | null }) {
+export function SebaranKondisi({
+  recent,
+  allTime,
+  switches,
+  allTimeLabel = "Seluruh riwayat sejak 2019",
+}: {
+  recent: Share[];
+  allTime: Share[];
+  switches: number | null;
+  /** Keterangan cakupan `allTime`; aset selain BTC hanya punya data yang dianalisis. */
+  allTimeLabel?: string;
+}) {
   const keys = Array.from(new Set([...AI_CLASSES, ...recent.map((r) => r.key), ...allTime.map((r) => r.key)])).filter(
     (k) => recent.some((r) => r.key === k) || allTime.some((r) => r.key === k),
   );
@@ -301,7 +360,7 @@ export function SebaranKondisi({ recent, allTime, switches }: { recent: Share[];
             );
           })}
           <div className="border-t border-edge px-5 py-3 text-[13px] text-txtMuted">
-            Porsi 30 hari terakhir. Seluruh riwayat sejak 2019:{" "}
+            Porsi 30 hari terakhir. {allTimeLabel}:{" "}
             {keys.map((k, i) => (
               <span key={k}>
                 {i > 0 && " · "}
@@ -316,7 +375,7 @@ export function SebaranKondisi({ recent, allTime, switches }: { recent: Share[];
 }
 
 /** Arti tiap kondisi dalam bahasa sehari-hari; kondisi yang sedang berlangsung ditandai. */
-export function ArtiKondisi({ active }: { active: AiRegimeResponse | null }) {
+export function ArtiKondisi({ active }: { active: KondisiSource | null }) {
   const r = reading(active);
   return (
     <section className="p-5" aria-label="Arti kondisi">
