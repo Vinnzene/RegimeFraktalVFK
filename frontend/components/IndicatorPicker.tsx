@@ -16,6 +16,20 @@ function Preview({ id }: { id: IndicatorId }) {
         <path d="M5 62 C50 58 90 48 120 38 S150 26 155 24" fill="none" stroke="#a78bfa" strokeWidth="2" />
       </svg>
     );
+  if (id === "williams" || id === "unger") {
+    const c = id === "williams" ? "#e879f9" : "#22d3ee";
+    return (
+      <svg viewBox="0 0 160 70" className="h-full w-full" aria-hidden>
+        <rect x="0" y="0" width="160" height="70" fill="#d4a20a" opacity="0.08" />
+        <path d="M0 26 H78 M82 18 H160" stroke={c} strokeDasharray="1 3" strokeWidth="1.3" />
+        <path d="M0 50 H78 M82 54 H160" stroke={c} strokeDasharray="1 3" strokeWidth="1.3" />
+        <path d="M5 42 L15 38 L25 44 L35 36 L45 40 L55 30 L62 22 L72 16 L82 20 L95 12 L108 18 L120 24 L132 32 L145 36 L155 40" fill="none" stroke="rgb(var(--c-txt-muted))" strokeWidth="1.5" />
+        <path d="M62 30 l-4 6 h8 z" fill="#2ebd85" />
+        <path d="M62 44 H75 V40 H95 V34 H108 V28 H125" fill="none" stroke="#2ebd85" strokeWidth="2" />
+        <circle cx="132" cy="36" r="2.5" fill="#94a3b8" />
+      </svg>
+    );
+  }
   if (id === "vofs")
     return (
       <svg viewBox="0 0 160 70" className="h-full w-full" aria-hidden>

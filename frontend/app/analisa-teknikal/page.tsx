@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import CandlestickChart from "@/components/CandlestickChart";
 import { api, type AiRegimePoint, type Candle } from "@/lib/api-client";
+import type { AnalysisResult } from "@/lib/analyses-client";
 import { REGIME_META, REGIME_PLAIN, type Regime } from "@/lib/regime";
 
 /** Analisa teknikal dengan chart penuh layar: semua indikator RFraktal dan alat gambar dasar. */
@@ -43,9 +44,11 @@ const INTERVALS = [
 ];
 // Rentang awal yang wajar per timeframe.
 const DEFAULT_RANGE: Record<string, string> = { "15m": "1D", "1h": "1M", "4h": "3M", "1d": "1Y", "1w": "ALL" };
-// Model identifikasi hanya menilai BTC/USDT pada 1H dan 4H; di luar itu pita kondisi tidak ada.
+// Label model ada untuk BTC/USDT 1H dan 4H, serta aset Top Assets di 1H; di luar itu pita kondisi tidak ada.
 const BAND_SYMBOL = "BTCUSDT";
 const BAND_TFS = ["1h", "4h"];
+// Aset Top Assets punya label model 1H yang diperbarui berkala oleh server (lihat Analisis Aset).
+const TOP_ASSET_SYMBOLS = ["ETHUSDT", "BNBUSDT", "SOLUSDT", "XRPUSDT", "ADAUSDT", "DOGEUSDT", "PAXGUSDT"];
 const BAND_KEY = "rfraktal.analisa-teknikal.pita-kondisi";
 const BAND_LEGEND: Regime[] = ["persistent", "random_like", "anti_persistent"];
 
@@ -213,7 +216,8 @@ export default function AnalisaTeknikalPage() {
   const [bandOn, setBandOn] = useState(false);
   const [band, setBand] = useState<{ series: AiRegimePoint[]; tau: number } | null>(null);
   const [bandError, setBandError] = useState<string | null>(null);
-  const bandAvailable = asset.symbol === BAND_SYMBOL && BAND_TFS.includes(tf);
+  const bandAvailable =
+    (asset.symbol === BAND_SYMBOL && BAND_TFS.includes(tf)) || (tf === "1h" && TOP_ASSET_SYMBOLS.includes(asset.symbol));
   useEffect(() => {
     try {
       setBandOn(window.localStorage.getItem(BAND_KEY) === "1");
@@ -230,22 +234,27 @@ export default function AnalisaTeknikalPage() {
       }
       return !on;
     });
+  // Label model dimuat walau pita disembunyikan: indikator berfilter kondisi (mis. breakout juara) memakainya.
   useEffect(() => {
     setBand(null);
     setBandError(null);
-    if (!bandOn || !bandAvailable) return;
+    if (!bandAvailable) return;
     let stop = false;
-    api
-      .aiRegime(tf)
-      .then((r) => !stop && setBand({ series: r.series, tau: r.detector?.abstain_tau ?? 0.75 }))
-      .catch((e: Error) => !stop && setBandError(e.message));
+    const load =
+      asset.symbol === BAND_SYMBOL
+        ? api.aiRegime(tf).then((r) => ({ series: r.series, tau: r.detector?.abstain_tau ?? 0.75 }))
+        : (api.topAsset(asset.symbol) as Promise<AnalysisResult>).then((r) => ({
+            series: (r.series ?? []) as AiRegimePoint[],
+            tau: r.detector?.abstain_tau ?? 0.75,
+          }));
+    load.then((b) => !stop && setBand(b)).catch((e: Error) => !stop && setBandError(e.message));
     return () => {
       stop = true;
     };
-  }, [bandOn, bandAvailable, tf]);
+  }, [bandAvailable, asset.symbol, tf]);
   const bandShown = bandOn && bandAvailable && Boolean(band?.series.length);
   const bandTitle = !bandAvailable
-    ? "Pita kondisi pasar hanya tersedia untuk BTC/USDT 1H dan 4H"
+    ? "Pita kondisi pasar hanya tersedia untuk BTC/USDT 1H dan 4H, serta aset Top Assets di 1H"
     : bandError
       ? `Pita kondisi pasar gagal dimuat: ${bandError}`
       : bandOn
@@ -291,7 +300,7 @@ export default function AnalisaTeknikalPage() {
         fill
         candles={candles}
         showRegime={bandShown}
-        regimes={bandShown ? band?.series : undefined}
+        regimes={band?.series}
         abstainTau={band?.tau}
         symbol={asset.label}
         timeframe={tf}

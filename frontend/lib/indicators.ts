@@ -1,6 +1,17 @@
 /** Indikator chart per kondisi pasar: trend following, mean reversion, dan liquidity heatmap. */
 
-export type IndicatorId = "trend" | "meanrev" | "zregime" | "heatmap" | "ofvwap" | "trail" | "hurst" | "orderblocks" | "vofs";
+export type IndicatorId =
+  | "trend"
+  | "williams"
+  | "unger"
+  | "meanrev"
+  | "zregime"
+  | "heatmap"
+  | "ofvwap"
+  | "trail"
+  | "hurst"
+  | "orderblocks"
+  | "vofs";
 
 export type IndicatorDef = {
   id: IndicatorId;
@@ -26,6 +37,40 @@ export const INDICATORS: IndicatorDef[] = [
       "Persilangan MA 15 dan MA 50 ditandai panah: kemungkinan arah tren berganti.",
     ],
     source: "Dihitung dari harga penutupan candle di chart.",
+  },
+  {
+    id: "williams",
+    regime: "anti_persistent",
+    family: "Breakout juara · Larry Williams",
+    name: "Volatility Breakout + Trailing ATR",
+    short:
+      "Breakout harian ala Larry Williams (juara Robbins World Cup 1987): masuk saat harga menembus open hari ini ± setengah range kemarin, hanya saat model mengidentifikasi Cenderung Berbalik.",
+    how: [
+      "Garis titik-titik = level hari UTC ini: open hari ini ± 0,5 × (high − low) kemarin. Close pertama di atas level atas: beli; di bawah level bawah: jual (sekali per sisi per hari).",
+      "Sinyal hanya muncul saat label model Cenderung Berbalik dengan keyakinan ≥ 75%. Di Tren Berlanjut metode ini justru rugi dalam uji, jadi tidak diberi sinyal.",
+      "Stop awal 2 × ATR 14 dari harga masuk, lalu mengikuti close terbaik dikurangi 3 × ATR dan hanya bergeser searah posisi. Tanpa target, paling lama 120 candle. Garis hijau/merah bertangga = stop posisi.",
+      "Uji 1H tanpa mengubah aturan di 7 aset kripto (ETH, SOL, BNB, XRP, ADA, DOGE, TAO): rata-rata +0,19R per trade, t ≈ 3,2, untung di 8 dari 8 tahun, setelah biaya 0,085% per sisi. Di BTC +0,41R (t 2,5).",
+      "Tidak cocok untuk aset bervolatilitas rendah seperti PAXG: biaya memakan ±0,3R per trade dan hasil ujinya negatif.",
+    ],
+    source:
+      "Aturan disederhanakan dari volatility breakout Larry Williams. Uji internal pada data 1H Binance dengan model identifikasi yang dilatih di BTC/USDT; aset berkorelasi, slippage dan funding tidak dihitung. Hanya tersedia di timeframe 1H untuk BTC/USDT dan aset Top Assets. Statistik di chart dihitung ulang dari seluruh candle yang dimuat chart, jadi sampelnya kecil.",
+  },
+  {
+    id: "unger",
+    regime: "anti_persistent",
+    family: "Breakout juara · Andrea Unger",
+    name: "Breakout High/Low Kemarin + Trailing ATR",
+    short:
+      "Breakout harian ala Andrea Unger (juara Robbins World Cup 4 kali): masuk saat harga menembus high atau low hari kemarin, hanya saat model mengidentifikasi Cenderung Berbalik.",
+    how: [
+      "Garis titik-titik = high dan low hari UTC kemarin. Close pertama di atas high kemarin: beli; di bawah low kemarin: jual (sekali per sisi per hari).",
+      "Sinyal hanya muncul saat label model Cenderung Berbalik dengan keyakinan ≥ 75%. Di Tren Berlanjut breakout ini rugi dalam uji (win rate ±31%).",
+      "Keluar memakai trailing stop yang sama: stop awal 2 × ATR 14, lalu close terbaik − 3 × ATR, paling lama 120 candle.",
+      "Uji 1H tanpa mengubah aturan di 7 aset kripto: rata-rata +0,17R per trade, t ≈ 2,9, untung di 8 dari 8 tahun, setelah biaya. Varian dengan filter badan candle harian kemarin < 50% range memberi +0,21R.",
+      "Tidak cocok untuk aset bervolatilitas rendah seperti PAXG.",
+    ],
+    source:
+      "Aturan disederhanakan dari breakout harian Andrea Unger. Uji internal pada data 1H Binance dengan model identifikasi yang dilatih di BTC/USDT; aset berkorelasi, slippage dan funding tidak dihitung. Hanya tersedia di timeframe 1H untuk BTC/USDT dan aset Top Assets. Statistik di chart dihitung ulang dari seluruh candle yang dimuat chart, jadi sampelnya kecil.",
   },
   {
     id: "meanrev",
@@ -150,6 +195,8 @@ export const INDICATOR_COLORS = {
   ma50: "#a78bfa",
   bb: "#38bdf8",
   z: "#d4a20a",
+  williams: "#e879f9",
+  unger: "#22d3ee",
   bid: [46, 189, 133] as const,
   ask: [246, 70, 93] as const,
   // Palet bersama indikator struktur & order flow: naik/turun, netral, dan sorotan (POC).

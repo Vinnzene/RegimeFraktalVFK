@@ -32,6 +32,7 @@ import { anchoredVwap, sessionProfile, stopZones, type VwapAnchor } from "@/lib/
 import { REGIME_META, REGIME_PLAIN, SEGMENT_META, type Regime } from "@/lib/regime";
 import { combine, statisticalTrailing, summarize, type StatsRow } from "@/lib/statistical-trailing";
 import { rollingHurst } from "@/lib/hurst-rs";
+import { BREAKOUT_RULES, championBreakout, type BreakoutMethod, type BreakoutStats, type BreakoutTrade } from "@/lib/champion-breakout";
 import { orderBlocks, type OrderBlock } from "@/lib/order-blocks";
 import { PROFILE_ROWS, formatVolume, volumetricStructure } from "@/lib/volumetric-structure";
 import { themeColor, useTheme } from "@/lib/theme";
@@ -235,6 +236,89 @@ function TrailStatsTable({ stats }: { stats: { long: StatsRow; short: StatsRow; 
   );
 }
 
+const BREAKOUT_METHODS: { id: BreakoutMethod; name: string; short: string; validated: string }[] = [
+  { id: "williams", name: "Williams Breakout", short: "W", validated: "+0,19R per trade di 7 aset kripto, +0,41R di BTC" },
+  { id: "unger", name: "Unger Breakout", short: "U", validated: "+0,17R per trade di 7 aset kripto, +0,32R di BTC" },
+];
+
+function fmtPrice(v: number): string {
+  const d = v >= 1000 ? 2 : v >= 1 ? 4 : 6;
+  return v.toLocaleString("en-US", { minimumFractionDigits: Math.min(d, 2), maximumFractionDigits: d });
+}
+const fmtR = (r: number | null) => (r == null ? "–" : `${r >= 0 ? "+" : "−"}${Math.abs(r).toFixed(2)}R`);
+const fmtUtc = (t: number) => new Date(t * 1000).toISOString().slice(0, 16).replace("T", " ");
+
+/** Ringkasan breakout juara pada candle chart: trade selesai, posisi terbuka, dan 10 trade terakhir. */
+function BreakoutStatsTable({
+  name,
+  color,
+  validated,
+  stats,
+  trades,
+  candles,
+}: {
+  name: string;
+  color: string;
+  validated: string;
+  stats: BreakoutStats;
+  trades: BreakoutTrade[];
+  candles: Candle[];
+}) {
+  const open = stats.open;
+  const recent = trades.slice(-10).reverse();
+  return (
+    <details className="border-b border-edge px-3 py-1.5 text-2xs text-txtMuted">
+      <summary className="cursor-pointer select-none">
+        <span style={{ color }} className="font-medium">
+          {name}
+        </span>{" "}
+        di data chart: {stats.trades} trade selesai · win rate {stats.winRate == null ? "–" : `${(100 * stats.winRate).toFixed(0)}%`} · rata-rata{" "}
+        {fmtR(stats.avgR)} · total {fmtR(stats.trades ? stats.totalR : null)}
+        {open && (
+          <span className="text-txt">
+            {" "}
+            · posisi {open.dir > 0 ? "beli" : "jual"} terbuka sejak {fmtUtc(candles[open.entryIdx].time)} UTC, stop {fmtPrice(open.currentStop)}
+          </span>
+        )}
+      </summary>
+      <p className="mt-1">
+        Hanya saat Cenderung Berbalik (keyakinan ≥ 75%) · stop awal {BREAKOUT_RULES.initAtr} ATR, trailing {BREAKOUT_RULES.trailAtr} ATR, maks.{" "}
+        {BREAKOUT_RULES.maxHold} candle · biaya 0,085% per sisi · R = kelipatan jarak stop awal. Sampel chart kecil; hasil uji jangka panjang: {validated}.
+      </p>
+      {recent.length > 0 && (
+        <table className="mt-1.5 w-full max-w-[620px] font-mono">
+          <thead>
+            <tr className="border-b border-edge">
+              <th className="py-1 text-left font-medium">Masuk (UTC)</th>
+              <th className="py-1 text-left font-medium">Arah</th>
+              <th className="py-1 text-right font-medium">Harga masuk</th>
+              <th className="py-1 text-right font-medium">Harga keluar</th>
+              <th className="py-1 text-left font-medium pl-3">Keluar</th>
+              <th className="py-1 text-right font-medium">Hasil</th>
+            </tr>
+          </thead>
+          <tbody className="text-txtDim">
+            {recent.map((t) => (
+              <tr key={t.entryIdx} className="border-b border-edge/40">
+                <td className="py-0.5">{fmtUtc(candles[t.entryIdx].time)}</td>
+                <td className="py-0.5 font-sans" style={{ color: t.dir > 0 ? INDICATOR_COLORS.up : INDICATOR_COLORS.down }}>
+                  {t.dir > 0 ? "Beli" : "Jual"}
+                </td>
+                <td className="py-0.5 text-right">{fmtPrice(t.entry)}</td>
+                <td className="py-0.5 text-right">{t.exit == null ? "–" : fmtPrice(t.exit)}</td>
+                <td className="py-0.5 pl-3 font-sans">{t.reason == null ? "masih terbuka" : t.reason === "stop" ? "kena stop" : "120 candle"}</td>
+                <td className="py-0.5 text-right" style={{ color: t.r == null ? undefined : t.r > 0 ? INDICATOR_COLORS.up : INDICATOR_COLORS.down }}>
+                  {fmtR(t.r)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </details>
+  );
+}
+
 export default function CandlestickChart({
   candles,
   regimes = EMPTY_REGIMES,
@@ -342,8 +426,14 @@ export default function CandlestickChart({
       return next;
     });
   }, []);
+  // Breakout juara hanya diuji di 1H dan butuh label kondisi pasar dari model.
+  const breakoutReady = regimes.length > 0 && timeframe.toLowerCase() === "1h";
   const isOn = (id: IndicatorId) =>
-    indicators && active.includes(id) && (id !== "heatmap" || Boolean(depthSymbol)) && (id !== "zregime" || regimes.length > 0);
+    indicators &&
+    active.includes(id) &&
+    (id !== "heatmap" || Boolean(depthSymbol)) &&
+    (id !== "zregime" || regimes.length > 0) &&
+    ((id !== "williams" && id !== "unger") || breakoutReady);
   const show = (id: IndicatorId) => isOn(id) && !hidden.has(id);
   // Regime berkeyakinan rendah diperlakukan sebagai ragu, sama seperti kartu kondisi pasar.
   const confidentRegimes = useMemo(
@@ -487,6 +577,13 @@ export default function CandlestickChart({
     // Trailing stop sebagai garis bertangga: stop hanya bergeser pada candle tertentu.
     lineRefs.current.trail = line(INDICATOR_COLORS.up, 2);
     lineRefs.current.trail.applyOptions({ lineType: LineType.WithSteps });
+    // Breakout juara: level hari ini (titik-titik, warna metode) dan stop posisi (bertangga).
+    for (const m of ["williams", "unger"] as const) {
+      lineRefs.current[`${m}Up`] = line(hexToRgba(INDICATOR_COLORS[m], 0.8), 1, LineStyle.Dotted, false);
+      lineRefs.current[`${m}Dn`] = line(hexToRgba(INDICATOR_COLORS[m], 0.8), 1, LineStyle.Dotted, false);
+      lineRefs.current[`${m}Stop`] = line(INDICATOR_COLORS.up, 2, LineStyle.Solid, false);
+      lineRefs.current[`${m}Stop`].applyOptions({ lineType: LineType.WithSteps });
+    }
     // Hurst bergulir: panel bawah sendiri, warna mengikuti warna kondisi pasar aplikasi
     // (biru = cenderung tren, kuning = cenderung berbalik, abu-abu = acak).
     const hPers = REGIME_META.persistent.color, hAnti = REGIME_META.anti_persistent.color;
@@ -711,6 +808,19 @@ export default function CandlestickChart({
     () => (trail ? { long: summarize(trail.long), short: summarize(trail.short), total: summarize(combine(trail.long, trail.short)) } : null),
     [trail],
   );
+  const showWilliams = show("williams");
+  const showUnger = show("unger");
+  const breakouts = useMemo(() => {
+    if (!candles.length || (!showWilliams && !showUnger)) return null;
+    const reg = regimeAtCandles(
+      candles.map((c) => c.time),
+      confidentRegimes,
+    );
+    return {
+      williams: showWilliams ? championBreakout(candles, "williams", reg) : null,
+      unger: showUnger ? championBreakout(candles, "unger", reg) : null,
+    };
+  }, [candles, confidentRegimes, showWilliams, showUnger]);
   const showHurst = show("hurst");
   const hurstCalc = useMemo(
     () => (showHurst && candles.length ? rollingHurst(candles.map((c) => c.close), 128, 5, 0.05) : null),
@@ -789,6 +899,40 @@ export default function CandlestickChart({
         : [],
     );
 
+    // Breakout juara: level per hari (ruas antarhari dibuat transparan) dan stop tiap posisi.
+    const CLEAR = "rgba(0,0,0,0)";
+    for (const m of ["williams", "unger"] as const) {
+      const b = breakouts?.[m];
+      const lvl = (vals: (number | null)[]) =>
+        b
+          ? candles.flatMap((c, i) => {
+              const v = vals[i];
+              if (v == null) return [];
+              const lastOfDay = i + 1 >= candles.length || Math.floor(candles[i + 1].time / 86400) !== Math.floor(c.time / 86400);
+              return [{ time: c.time as Time, value: v, ...(lastOfDay ? { color: CLEAR } : {}) }];
+            })
+          : [];
+      L[`${m}Up`].setData(lvl(b?.levels.upper ?? []));
+      L[`${m}Dn`].setData(lvl(b?.levels.lower ?? []));
+      // Garis bertangga: ruas mendatar memakai warna titik awal, lompatan tegak memakai warna titik akhir.
+      // Agar tidak ada garis di antara dua posisi, titik candle keluar dibuat transparan dan nilainya
+      // langsung disamakan dengan stop awal posisi berikutnya (lompatan terjadi di titik transparan itu).
+      const trades = b?.trades ?? [];
+      const pts: { time: Time; value: number; color: string }[] = [];
+      trades.forEach((t, n) => {
+        const col = t.dir > 0 ? INDICATOR_COLORS.up : INDICATOR_COLORS.down;
+        t.stops.forEach((p, k) => {
+          const last = k === t.stops.length - 1;
+          const time = candles[p.i].time as Time;
+          if (last && t.r != null) pts.push({ time, value: trades[n + 1]?.stops[0].v ?? p.v, color: CLEAR });
+          // Posisi terbuka: titik terakhir memakai stop yang berlaku untuk candle berikutnya.
+          else pts.push({ time, value: last ? t.currentStop : p.v, color: col });
+        });
+      });
+      L[`${m}Stop`].setData(pts);
+      L[`${m}Stop`].applyOptions({ lastValueVisible: Boolean(b?.stats.open) });
+    }
+
     const markers: SeriesMarker<Time>[] = segments
       .filter((s) => s.segment !== "train")
       .map((s) => ({
@@ -842,9 +986,34 @@ export default function CandlestickChart({
         });
       });
     }
+    for (const m of BREAKOUT_METHODS) {
+      const b = breakouts?.[m.id];
+      if (!b) continue;
+      const recent = b.trades.slice(-60);
+      recent.forEach((t, k) => {
+        const long = t.dir > 0;
+        markers.push({
+          time: candles[t.entryIdx].time as Time,
+          position: long ? "belowBar" : "aboveBar",
+          color: long ? INDICATOR_COLORS.up : INDICATOR_COLORS.down,
+          shape: long ? "arrowUp" : "arrowDown",
+          size: 0.9,
+          text: k === recent.length - 1 ? `${m.short} ${long ? "Beli" : "Jual"}` : m.short,
+        });
+        if (t.exitIdx != null) {
+          markers.push({
+            time: candles[t.exitIdx].time as Time,
+            position: long ? "aboveBar" : "belowBar",
+            color: INDICATOR_COLORS.neutral,
+            shape: "circle",
+            size: 0.5,
+          });
+        }
+      });
+    }
     markers.sort((a, b) => (a.time as number) - (b.time as number));
     series.setMarkers(markers);
-  }, [candles, segments, confidentRegimes, calc, flow, trail]);
+  }, [candles, segments, confidentRegimes, calc, flow, trail, breakouts]);
 
   const times = useMemo(() => candles.map((c) => c.time), [candles]);
 
@@ -1675,6 +1844,16 @@ export default function CandlestickChart({
         ...(regimes.length
           ? {}
           : { zregime: "Indikator ini butuh hasil identifikasi kondisi pasar dari model, yang hanya ada di Ringkasan (BTC/USDT 1H dan 4H)." }),
+        ...(breakoutReady
+          ? {}
+          : Object.fromEntries(
+              BREAKOUT_METHODS.map((m) => [
+                m.id,
+                timeframe.toLowerCase() !== "1h"
+                  ? "Metode ini hanya diuji di timeframe 1H. Pilih 1H untuk BTC/USDT atau aset Top Assets."
+                  : "Metode ini butuh label kondisi pasar dari model, yang tersedia untuk BTC/USDT dan aset Top Assets di timeframe 1H.",
+              ]),
+            )),
       }}
     />
   );
@@ -1699,6 +1878,21 @@ export default function CandlestickChart({
         {r.label}
       </button>
     ));
+
+  const breakoutPanels = BREAKOUT_METHODS.map((m) => {
+    const b = breakouts?.[m.id];
+    return b ? (
+      <BreakoutStatsTable
+        key={m.id}
+        name={m.name}
+        color={INDICATOR_COLORS[m.id]}
+        validated={m.validated}
+        stats={b.stats}
+        trades={b.trades}
+        candles={candles}
+      />
+    ) : null;
+  });
 
   const area = (
       <div ref={areaRef} className={fill ? "relative min-h-0 flex-1 overflow-hidden" : "relative w-full"}>
@@ -1778,6 +1972,25 @@ export default function CandlestickChart({
                 ]}
               />
             )}
+            {BREAKOUT_METHODS.filter((m) => isOn(m.id)).map((m) => {
+              const b = breakouts?.[m.id];
+              const lv = b?.levels;
+              const open = b?.stats.open;
+              return (
+                <LegendRow
+                  key={m.id}
+                  name={`${m.name} · Cenderung Berbalik`}
+                  hidden={hidden.has(m.id)}
+                  onHide={() => toggleHidden(m.id)}
+                  onRemove={() => toggleIndicator(m.id)}
+                  values={[
+                    { v: lv?.upper[hoverIdx], c: INDICATOR_COLORS[m.id] },
+                    { v: lv?.lower[hoverIdx], c: INDICATOR_COLORS[m.id] },
+                  ]}
+                  note={open ? `posisi ${open.dir > 0 ? "beli" : "jual"} · stop ${fmtPrice(open.currentStop)}` : undefined}
+                />
+              );
+            })}
             {isOn("trail") && (
               <LegendRow
                 name="Trailing Stop Statistik"
@@ -1861,9 +2074,10 @@ export default function CandlestickChart({
             {emptyMessage ?? "Tidak ada data candle."}
           </div>
         )}
-        {fill && showTrail && trailStats && (
-          <div className="absolute bottom-9 left-2 z-[4] max-w-[calc(100%-90px)] rounded-md border border-edge bg-panel/95 shadow-panel">
-            <TrailStatsTable stats={trailStats} />
+        {fill && ((showTrail && trailStats) || breakouts) && (
+          <div className="absolute bottom-9 left-2 z-[4] flex max-h-[60%] max-w-[calc(100%-90px)] flex-col overflow-y-auto rounded-md border border-edge bg-panel/95 shadow-panel">
+            {breakoutPanels}
+            {showTrail && trailStats && <TrailStatsTable stats={trailStats} />}
           </div>
         )}
       </div>
@@ -1926,6 +2140,7 @@ export default function CandlestickChart({
 
       {area}
 
+      {breakoutPanels}
       {showTrail && trailStats && <TrailStatsTable stats={trailStats} />}
 
       {legend && <div className="border-t border-edge px-3 py-2">{legend}</div>}
