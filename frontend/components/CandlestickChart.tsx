@@ -32,7 +32,7 @@ import { anchoredVwap, sessionProfile, stopZones, type VwapAnchor } from "@/lib/
 import { REGIME_META, REGIME_PLAIN, SEGMENT_META, type Regime } from "@/lib/regime";
 import { combine, statisticalTrailing, summarize, type StatsRow } from "@/lib/statistical-trailing";
 import { rollingHurst } from "@/lib/hurst-rs";
-import { BREAKOUT_RULES, championBreakout, type BreakoutMethod, type BreakoutStats, type BreakoutTrade } from "@/lib/champion-breakout";
+import { BREAKOUT_RULES, NEEDS_TAKER, championBreakout, type BreakoutMethod, type BreakoutStats, type BreakoutTrade } from "@/lib/champion-breakout";
 import { orderBlocks, type OrderBlock } from "@/lib/order-blocks";
 import { PROFILE_ROWS, formatVolume, volumetricStructure } from "@/lib/volumetric-structure";
 import { themeColor, useTheme } from "@/lib/theme";
@@ -239,7 +239,13 @@ function TrailStatsTable({ stats }: { stats: { long: StatsRow; short: StatsRow; 
 const BREAKOUT_METHODS: { id: BreakoutMethod; name: string; short: string; validated: string }[] = [
   { id: "williams", name: "Williams Breakout", short: "W", validated: "+0,19R per trade di 7 aset kripto, +0,41R di BTC" },
   { id: "unger", name: "Unger Breakout", short: "U", validated: "+0,17R per trade di 7 aset kripto, +0,32R di BTC" },
+  { id: "ungerf", name: "Unger + Filter Pola", short: "UF", validated: "+0,21R per trade di 7 aset kripto, +0,40R di BTC" },
+  { id: "valtrend", name: "Valentini Model Tren", short: "VT", validated: "+0,26R per trade di BTC dan 7 aset kripto, +0,39R di BTC" },
+  { id: "valrevert", name: "Valentini Model Revert", short: "VR", validated: "−0,02R per trade di BTC dan 7 aset kripto (impas), +0,01R di BTC" },
+  { id: "bruni", name: "Bruni", short: "B", validated: "+0,12R per trade di BTC dan 7 aset kripto (t ≈ 1,1, belum signifikan), +0,26R di BTC dari 31 trade" },
 ];
+const BREAKOUT_IDS = new Set<IndicatorId>(BREAKOUT_METHODS.map((m) => m.id));
+type BreakoutResult = ReturnType<typeof championBreakout>;
 
 function fmtPrice(v: number): string {
   const d = v >= 1000 ? 2 : v >= 1 ? 4 : 6;
@@ -433,7 +439,7 @@ export default function CandlestickChart({
     active.includes(id) &&
     (id !== "heatmap" || Boolean(depthSymbol)) &&
     (id !== "zregime" || regimes.length > 0) &&
-    ((id !== "williams" && id !== "unger") || breakoutReady);
+    (!BREAKOUT_IDS.has(id) || breakoutReady);
   const show = (id: IndicatorId) => isOn(id) && !hidden.has(id);
   // Regime berkeyakinan rendah diperlakukan sebagai ragu, sama seperti kartu kondisi pasar.
   const confidentRegimes = useMemo(
@@ -578,7 +584,7 @@ export default function CandlestickChart({
     lineRefs.current.trail = line(INDICATOR_COLORS.up, 2);
     lineRefs.current.trail.applyOptions({ lineType: LineType.WithSteps });
     // Breakout juara: level hari ini (titik-titik, warna metode) dan stop posisi (bertangga).
-    for (const m of ["williams", "unger"] as const) {
+    for (const { id: m } of BREAKOUT_METHODS) {
       lineRefs.current[`${m}Up`] = line(hexToRgba(INDICATOR_COLORS[m], 0.8), 1, LineStyle.Dotted, false);
       lineRefs.current[`${m}Dn`] = line(hexToRgba(INDICATOR_COLORS[m], 0.8), 1, LineStyle.Dotted, false);
       lineRefs.current[`${m}Stop`] = line(INDICATOR_COLORS.up, 2, LineStyle.Solid, false);
@@ -808,19 +814,59 @@ export default function CandlestickChart({
     () => (trail ? { long: summarize(trail.long), short: summarize(trail.short), total: summarize(combine(trail.long, trail.short)) } : null),
     [trail],
   );
-  const showWilliams = show("williams");
-  const showUnger = show("unger");
+  const breakoutOn = BREAKOUT_METHODS.filter((m) => show(m.id))
+    .map((m) => m.id)
+    .join(",");
+  // Valentini butuh volume beli taker per candle: diambil langsung dari Binance (kline kolom 9).
+  const needTaker = Boolean(depthSymbol) && BREAKOUT_METHODS.some((m) => NEEDS_TAKER.includes(m.id) && show(m.id));
+  const [taker, setTaker] = useState<{ key: string; map?: Map<number, number>; error?: string } | null>(null);
+  const takerKey = needTaker && candles.length ? `${depthSymbol}:${candles[0].time}:${candles[candles.length - 1].time}` : null;
+  useEffect(() => {
+    if (!takerKey || !depthSymbol) return;
+    let stop = false;
+    const first = candles[0].time * 1000;
+    const last = candles[candles.length - 1].time * 1000;
+    (async () => {
+      try {
+        const map = new Map<number, number>();
+        let start = first;
+        while (start <= last) {
+          const res = await fetch(
+            `https://data-api.binance.vision/api/v3/klines?symbol=${encodeURIComponent(depthSymbol)}&interval=1h&startTime=${start}&endTime=${last}&limit=1000`,
+            { cache: "no-store" },
+          );
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const rows = (await res.json()) as unknown[][];
+          for (const r of rows) map.set(Number(r[0]) / 1000, Number(r[9]));
+          if (rows.length < 1000) break;
+          start = Number(rows[rows.length - 1][0]) + 3_600_000;
+        }
+        if (!stop) setTaker({ key: takerKey, map });
+      } catch (e) {
+        if (!stop) setTaker({ key: takerKey, error: e instanceof Error ? e.message : String(e) });
+      }
+    })();
+    return () => {
+      stop = true;
+    };
+    // candles cukup diwakili takerKey (simbol + candle pertama/terakhir).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [takerKey, depthSymbol]);
+  const takerReady = taker && taker.key === takerKey ? taker : null;
   const breakouts = useMemo(() => {
-    if (!candles.length || (!showWilliams && !showUnger)) return null;
+    if (!candles.length || !breakoutOn) return null;
     const reg = regimeAtCandles(
       candles.map((c) => c.time),
       confidentRegimes,
     );
-    return {
-      williams: showWilliams ? championBreakout(candles, "williams", reg) : null,
-      unger: showUnger ? championBreakout(candles, "unger", reg) : null,
-    };
-  }, [candles, confidentRegimes, showWilliams, showUnger]);
+    const takerArr = takerReady?.map ? candles.map((c) => takerReady.map!.get(c.time) ?? null) : undefined;
+    const out: Partial<Record<BreakoutMethod, BreakoutResult>> = {};
+    for (const id of breakoutOn.split(",") as BreakoutMethod[]) {
+      if (NEEDS_TAKER.includes(id) && !takerArr) continue;
+      out[id] = championBreakout(candles, id, reg, "anti_persistent", takerArr);
+    }
+    return out;
+  }, [candles, confidentRegimes, breakoutOn, takerReady]);
   const showHurst = show("hurst");
   const hurstCalc = useMemo(
     () => (showHurst && candles.length ? rollingHurst(candles.map((c) => c.close), 128, 5, 0.05) : null),
@@ -901,7 +947,7 @@ export default function CandlestickChart({
 
     // Breakout juara: level per hari (ruas antarhari dibuat transparan) dan stop tiap posisi.
     const CLEAR = "rgba(0,0,0,0)";
-    for (const m of ["williams", "unger"] as const) {
+    for (const { id: m } of BREAKOUT_METHODS) {
       const b = breakouts?.[m];
       const lvl = (vals: (number | null)[]) =>
         b
@@ -1881,6 +1927,17 @@ export default function CandlestickChart({
 
   const breakoutPanels = BREAKOUT_METHODS.map((m) => {
     const b = breakouts?.[m.id];
+    if (!b && NEEDS_TAKER.includes(m.id) && show(m.id))
+      return (
+        <div key={m.id} className="border-b border-edge px-3 py-1.5 text-2xs text-txtMuted">
+          <span style={{ color: INDICATOR_COLORS[m.id] }} className="font-medium">
+            {m.name}
+          </span>{" "}
+          {takerReady?.error
+            ? `· volume taker Binance tidak bisa dimuat (${takerReady.error}), jadi sinyal tidak dihitung.`
+            : "· memuat volume taker dari Binance…"}
+        </div>
+      );
     return b ? (
       <BreakoutStatsTable
         key={m.id}

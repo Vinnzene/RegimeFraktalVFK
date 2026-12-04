@@ -4,6 +4,10 @@ export type IndicatorId =
   | "trend"
   | "williams"
   | "unger"
+  | "ungerf"
+  | "valtrend"
+  | "valrevert"
+  | "bruni"
   | "meanrev"
   | "zregime"
   | "heatmap"
@@ -71,6 +75,76 @@ export const INDICATORS: IndicatorDef[] = [
     ],
     source:
       "Aturan disederhanakan dari breakout harian Andrea Unger. Uji internal pada data 1H Binance dengan model identifikasi yang dilatih di BTC/USDT; aset berkorelasi, slippage dan funding tidak dihitung. Hanya tersedia di timeframe 1H untuk BTC/USDT dan aset Top Assets. Statistik di chart dihitung ulang dari seluruh candle yang dimuat chart, jadi sampelnya kecil.",
+  },
+  {
+    id: "ungerf",
+    regime: "anti_persistent",
+    family: "Breakout juara · Andrea Unger",
+    name: "Breakout Kemarin + Filter Pola + Trailing ATR",
+    short:
+      "Varian breakout Unger dengan filter pola: breakout high/low kemarin hanya diambil bila candle harian kemarin ragu-ragu (badan < 50% range), hanya saat Cenderung Berbalik.",
+    how: [
+      "Garis titik-titik = high dan low hari UTC kemarin. Close pertama di atas high kemarin: beli; di bawah low kemarin: jual (sekali per sisi per hari).",
+      "Filter pola: |close − open| hari kemarin harus kurang dari 50% dari (high − low) kemarin. Hari kemarin yang sudah bergerak kuat satu arah dilewati.",
+      "Sinyal hanya muncul saat label model Cenderung Berbalik dengan keyakinan ≥ 75%. Di Tren Berlanjut varian ini rugi dalam uji (win rate ±30%).",
+      "Keluar memakai trailing stop yang sama: stop awal 2 × ATR 14, lalu close terbaik − 3 × ATR, paling lama 120 candle. Garis hijau/merah bertangga = stop posisi.",
+      "Uji 1H tanpa mengubah aturan di 7 aset kripto: rata-rata +0,21R per trade, t ≈ 2,9, untung di 8 dari 8 tahun, setelah biaya 0,085% per sisi. Di BTC +0,40R (261 trade). Sinyal ±25% lebih sedikit dari Unger biasa.",
+      "Tidak cocok untuk aset bervolatilitas rendah seperti PAXG.",
+    ],
+    source:
+      "Aturan disederhanakan dari breakout harian Andrea Unger dengan filter pola candle. Uji internal pada data 1H Binance dengan model identifikasi yang dilatih di BTC/USDT; aset berkorelasi, slippage dan funding tidak dihitung. Hanya tersedia di timeframe 1H untuk BTC/USDT dan aset Top Assets. Statistik di chart dihitung ulang dari seluruh candle yang dimuat chart, jadi sampelnya kecil.",
+  },
+  {
+    id: "valtrend",
+    regime: "anti_persistent",
+    family: "Order flow · Fabio Valentini",
+    name: "Model Tren: Value Area + Agresi",
+    short:
+      "Model tren ala Fabio Valentini: harga keluar dari value area kemarin, kembali menyentuh tepinya, lalu menutup di luar dengan agresi pembeli/penjual taker yang searah. Hanya saat Cenderung Berbalik.",
+    how: [
+      "Garis titik-titik = VAH dan VAL kemarin: batas 70% volume profil volume hari UTC kemarin (60 tingkat harga, dari candle 1H).",
+      "Beli: close di atas VAH, low candle menyentuh VAH (toleransi 0,2%), dan delta taker (beli − jual) candle itu > 1 simpangan baku di atas rata-rata 200 candle. Jual: cerminnya di VAL.",
+      "Volume taker diambil langsung dari Binance di browser; tanpa data itu indikator tidak memberi sinyal. 200 candle pertama dipakai untuk menghitung z-skor.",
+      "Sinyal hanya muncul saat label model Cenderung Berbalik dengan keyakinan ≥ 75%. Di Tren Berlanjut model ini rugi dalam uji (−0,18R per trade).",
+      "Keluar memakai trailing stop yang sama: stop awal 2 × ATR 14, lalu close terbaik − 3 × ATR, paling lama 120 candle. Garis hijau/merah bertangga = stop posisi.",
+      "Uji 1H tanpa mengubah aturan di BTC dan 7 aset kripto: rata-rata +0,26R per trade, t ≈ 4,1, untung di 8 dari 8 tahun, setelah biaya. Di BTC +0,39R (313 trade). Hasil terkuat dari semua metode yang diuji.",
+    ],
+    source:
+      "Aturan disederhanakan dari model tren Fabio Valentini (profil volume + agresi order flow), memakai candle 1H, bukan tick atau footprint. Uji internal pada data Binance dengan model identifikasi yang dilatih di BTC/USDT; slippage dan funding tidak dihitung. Hanya tersedia di timeframe 1H untuk BTC/USDT dan aset Top Assets. Statistik di chart dihitung ulang dari seluruh candle yang dimuat chart, jadi sampelnya kecil.",
+  },
+  {
+    id: "valrevert",
+    regime: "anti_persistent",
+    family: "Order flow · Fabio Valentini",
+    name: "Model Revert: Breakout Gagal",
+    short:
+      "Model revert ala Fabio Valentini: harga sempat keluar dari value area kemarin tetapi gagal dan menutup kembali ke dalam dengan agresi berlawanan. Hanya saat Cenderung Berbalik. Belum terbukti menguntungkan.",
+    how: [
+      "Garis titik-titik = VAH dan VAL kemarin (profil volume hari UTC kemarin).",
+      "Jual: high di atas VAH tetapi close kembali di antara VAH dan POC kemarin, dengan delta taker < −1 simpangan baku (penjual agresif). Beli: cerminnya di VAL.",
+      "Volume taker diambil langsung dari Binance di browser; tanpa data itu indikator tidak memberi sinyal.",
+      "Sinyal hanya muncul saat label model Cenderung Berbalik dengan keyakinan ≥ 75%. Keluar memakai trailing stop yang sama: stop awal 2 × ATR 14, lalu close terbaik − 3 × ATR, paling lama 120 candle. Garis hijau/merah bertangga = stop posisi.",
+      "Uji 1H di BTC dan 7 aset kripto: −0,02R per trade (t ≈ −0,4), praktis impas setelah biaya; di BTC +0,01R (121 trade). Di Tren Berlanjut −0,18R. Ditampilkan sebagai pembanding, bukan sinyal yang disarankan.",
+    ],
+    source:
+      "Aturan disederhanakan dari model revert Fabio Valentini, memakai candle 1H, bukan tick atau footprint. Uji internal pada data Binance; slippage dan funding tidak dihitung. Hanya tersedia di timeframe 1H untuk BTC/USDT dan aset Top Assets. Statistik di chart dihitung ulang dari seluruh candle yang dimuat chart, jadi sampelnya kecil.",
+  },
+  {
+    id: "bruni",
+    regime: "anti_persistent",
+    family: "Metode juara · Bruni",
+    name: "Volatilitas Tinggi + Value Area + Engulfing",
+    short:
+      "Metode ala Bruni: hanya saat volatilitas tinggi, ikuti arah perpindahan POC harian setelah harga kembali ke value area kemarin dan muncul candle engulfing. Hanya saat Cenderung Berbalik. Sinyal jarang dan hasil uji lemah.",
+    how: [
+      "Volatilitas tinggi: ATR 14 berada di kuartil teratas 500 candle terakhir. Arah: POC kemarin di atas POC dua hari lalu = naik, di bawah = turun.",
+      "Beli: dalam 3 candle terakhir harga menyentuh value area kemarin, lalu candle bullish engulfing menutup di atas VAH. Jual: bearish engulfing menutup di bawah VAL saat POC turun.",
+      "Garis titik-titik = VAH dan VAL kemarin.",
+      "Sinyal hanya muncul saat label model Cenderung Berbalik dengan keyakinan ≥ 75%. Keluar memakai trailing stop yang sama: stop awal 2 × ATR 14, lalu close terbaik − 3 × ATR, paling lama 120 candle. Garis hijau/merah bertangga = stop posisi.",
+      "Uji 1H di BTC dan 7 aset kripto: +0,12R per trade tetapi t ≈ 1,1 dari 253 trade, untung di 5 dari 8 tahun — belum signifikan. Di BTC +0,26R dari 31 trade saja.",
+    ],
+    source:
+      "Aturan disederhanakan dari metode Bruni (volatilitas, value area dan pola engulfing). Uji internal pada data 1H Binance; slippage dan funding tidak dihitung. Hanya tersedia di timeframe 1H untuk BTC/USDT dan aset Top Assets. Statistik di chart dihitung ulang dari seluruh candle yang dimuat chart, jadi sampelnya kecil.",
   },
   {
     id: "meanrev",
@@ -197,6 +271,10 @@ export const INDICATOR_COLORS = {
   z: "#d4a20a",
   williams: "#e879f9",
   unger: "#22d3ee",
+  ungerf: "#5eead4",
+  valtrend: "#fb923c",
+  valrevert: "#f472b6",
+  bruni: "#a3e635",
   bid: [46, 189, 133] as const,
   ask: [246, 70, 93] as const,
   // Palet bersama indikator struktur & order flow: naik/turun, netral, dan sorotan (POC).

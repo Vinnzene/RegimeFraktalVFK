@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { INDICATORS, type IndicatorId } from "@/lib/indicators";
+import { INDICATORS, INDICATOR_COLORS, type IndicatorId } from "@/lib/indicators";
 import { REGIME_META, REGIME_PLAIN, type Regime } from "@/lib/regime";
 
 /** Tombol dan jendela pemilih indikator per kondisi pasar. */
@@ -16,8 +16,33 @@ function Preview({ id }: { id: IndicatorId }) {
         <path d="M5 62 C50 58 90 48 120 38 S150 26 155 24" fill="none" stroke="#a78bfa" strokeWidth="2" />
       </svg>
     );
-  if (id === "williams" || id === "unger") {
-    const c = id === "williams" ? "#e879f9" : "#22d3ee";
+  if (id === "valtrend" || id === "valrevert" || id === "bruni") {
+    const c = INDICATOR_COLORS[id];
+    // Value area kemarin (VAH/VAL titik-titik) dan POC; jalur harga berbeda per model.
+    const path =
+      id === "valtrend"
+        ? "M5 40 L15 36 L25 42 L35 34 L45 38 L55 30 L62 16 L70 22 L76 25 L84 14 L96 8 L110 12 L125 6 L140 10 L155 4"
+        : id === "valrevert"
+          ? "M5 40 L15 36 L25 42 L35 34 L45 38 L55 32 L62 26 L70 12 L76 30 L86 36 L98 40 L110 38 L125 42 L140 40 L155 44"
+          : "M5 62 L15 56 L25 58 L35 48 L45 50 L55 40 L62 44 L70 34 L76 26 L86 22 L98 14 L110 16 L125 10 L140 12 L155 6";
+    const entry = id === "valrevert" ? "M76 22 l-4 -6 h8 z" : "M76 34 l-4 6 h8 z";
+    return (
+      <svg viewBox="0 0 160 70" className="h-full w-full" aria-hidden>
+        <rect x="0" y="0" width="160" height="70" fill="#d4a20a" opacity="0.08" />
+        <rect x="0" y="20" width="160" height="30" fill={c} opacity="0.07" />
+        <path d="M0 20 H160 M0 50 H160" stroke={c} strokeDasharray="1 3" strokeWidth="1.3" />
+        <path d="M0 37 H160" stroke={c} strokeOpacity="0.45" strokeDasharray="4 3" />
+        {[[2, 6], [8, 12], [14, 22], [20, 34], [26, 26], [32, 14], [38, 8], [44, 5]].map(([y, w]) => (
+          <rect key={y} x="0" y={y + 14} width={w} height="5" fill={c} opacity="0.35" />
+        ))}
+        <path d={path} fill="none" stroke="rgb(var(--c-txt-muted))" strokeWidth="1.5" />
+        <path d={entry} fill={id === "valrevert" ? "#f6465d" : "#2ebd85"} />
+        {id === "bruni" && <rect x="72" y="24" width="7" height="12" fill="#2ebd85" opacity="0.8" />}
+      </svg>
+    );
+  }
+  if (id === "williams" || id === "unger" || id === "ungerf") {
+    const c = INDICATOR_COLORS[id];
     return (
       <svg viewBox="0 0 160 70" className="h-full w-full" aria-hidden>
         <rect x="0" y="0" width="160" height="70" fill="#d4a20a" opacity="0.08" />

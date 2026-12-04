@@ -7,6 +7,10 @@ import {
   breakoutLevels,
   breakoutSignals,
   championBreakout,
+  championSignals,
+  dayProfiles,
+  rollingPctRank,
+  rollingZ,
   simulateTrailing,
   summarizeTrades,
   type Bar,
@@ -140,4 +144,61 @@ test("championBreakout hanya mengizinkan label Cenderung Berbalik", () => {
   assert.equal(championBreakout(bars, "unger", reg).trades.length, 1);
   reg[26] = "uncertain_lowconf";
   assert.equal(championBreakout(bars, "unger", reg).trades.length, 0);
+});
+
+test("Profil volume: POC di harga dengan volume terbesar, value area 70% melebar ke sisi yang lebih padat", () => {
+  // 12 candle di 100–101 bervolume 10, satu candle 100–110 bervolume 1: POC di sekitar 100,5.
+  const bars: Bar[] = [
+    ...Array.from({ length: 12 }, (_, i) => ({ time: i * H, open: 100.5, high: 101, low: 100, close: 100.5, volume: 10 })),
+    { time: 12 * H, open: 101, high: 110, low: 100, close: 109, volume: 1 },
+  ];
+  const p = dayProfiles(bars).get(0)!;
+  // 60 bin selebar 1/6: bin 0–5 sama padat (POC = bin pertama), 70% tercapai setelah 5 bin.
+  assert.ok(Math.abs(p.poc - (100 + 1 / 12)) < 1e-9);
+  assert.equal(p.val, 100);
+  assert.ok(Math.abs(p.vah - (100 + 5 / 6)) < 1e-9);
+  assert.equal(dayProfiles(bars.slice(0, 11)).size, 0); // kurang dari 12 candle 1H
+});
+
+test("Z-skor bergulir memakai simpangan baku sampel dan kosong bila ada data hilang", () => {
+  const x = [1, 2, 3, 4, 10];
+  const z = rollingZ(x, 5);
+  const m = 4, sd = Math.sqrt(((1 - m) ** 2 + (2 - m) ** 2 + (3 - m) ** 2 + 0 + (10 - m) ** 2) / 4);
+  assert.ok(Math.abs((z[4] as number) - (10 - m) / sd) < 1e-12);
+  assert.equal(z[3], null);
+  assert.equal(rollingZ([1, null, 3, 4, 10], 5)[4], null);
+});
+
+test("Peringkat persentil: nilai seri dirata-rata", () => {
+  assert.equal(rollingPctRank([1, 2, 3, 4], 4)[3], 1);
+  assert.equal(rollingPctRank([4, 3, 2, 1], 4)[3], 0.25);
+  assert.equal(rollingPctRank([1, 2, 2, 2], 4)[3], (1 + 2) / 4);
+});
+
+test("Unger + filter pola hanya memakai hari kemarin yang badannya < 50% range", () => {
+  const day0 = flat(24, 100, 1, 0);
+  const day1 = flat(24, 100, 0.5, 1);
+  day1[2] = { ...day1[2], high: 103, close: 102 };
+  // Kemarin: open 100, close 100 → badan 0 → sinyal tetap ada.
+  assert.equal(championSignals([...day0, ...day1], "ungerf").signals[26], 1);
+  // Kemarin: open 99,2, close 100,8 dari range 2 → badan 80% → sinyal dibuang.
+  const trendDay = day0.map((b, i) => ({ ...b, open: i === 0 ? 99.2 : b.open, close: i === 23 ? 100.8 : b.close }));
+  assert.equal(championSignals([...trendDay, ...day1], "ungerf").signals[26], 0);
+  assert.equal(championSignals([...trendDay, ...day1], "unger").signals[26], 1);
+});
+
+test("Valentini tanpa data taker tidak memberi sinyal; model tren butuh agresi searah", () => {
+  const day0 = flat(24, 100, 1, 0);
+  const rest = Array.from({ length: 9 }, (_, k) => flat(24, 100, 1, k + 1)).flat();
+  const bars = [...day0, ...rest];
+  const i = bars.length - 5;
+  // Tutup di atas VAH kemarin, low menyentuh VAH.
+  bars[i] = { ...bars[i], low: 100.5, high: 103, close: 102.5 };
+  assert.ok(championSignals(bars, "valtrend").signals.every((s) => s === 0));
+  const taker = bars.map((b, k) => b.volume / 2 + (k % 2 ? 0.05 : -0.05));
+  assert.equal(championSignals(bars, "valtrend", taker).signals[i], 0); // delta biasa
+  taker[i] = bars[i].volume; // semua volume beli taker → z besar
+  assert.equal(championSignals(bars, "valtrend", taker).signals[i], 1);
+  taker[i] = 0; // agresi jual
+  assert.equal(championSignals(bars, "valtrend", taker).signals[i], 0);
 });
